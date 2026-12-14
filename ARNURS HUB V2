@@ -1,0 +1,284 @@
+-- ARNUR FLY V2
+-- MADE BY ARNUR
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+local flySpeed = 60
+local flying = false
+local noclip = false
+local closed = false
+
+-- INTERFACE
+local gui = Instance.new("ScreenGui")
+gui.Name = "ArnurFlyV2"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 200, 0, 345)
+frame.Position = UDim2.new(0.05, 0, 0.4, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+frame.BorderSizePixel = 0
+frame.Parent = gui
+
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 10)
+corner.Parent = frame
+
+local function makeButton(name, text, y)
+    local button = Instance.new("TextButton")
+    button.Name = name
+    button.Size = UDim2.new(0.9, 0, 0, 35)
+    button.Position = UDim2.new(0.05, 0, 0, y)
+    button.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+    button.TextColor3 = Color3.new(1, 1, 1)
+    button.Text = text
+    button.TextSize = 13
+    button.Font = Enum.Font.GothamBold
+    button.Parent = frame
+
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 7)
+    c.Parent = button
+
+    return button
+end
+
+-- TÍTULO
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, 0, 0, 30)
+title.BackgroundTransparency = 1
+title.Text = "ARNUR FLY V2"
+title.TextColor3 = Color3.new(1, 1, 1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.Parent = frame
+
+-- BOTÕES
+local flyButton = makeButton("Fly", "FLY: OFF", 35)
+local speedButton = makeButton("Speed", "VELOCIDADE: 60", 78)
+local decreaseButton = makeButton("Decrease", "DIMINUIR VELOCIDADE", 121)
+local noclipButton = makeButton("Noclip", "NOCLIP: OFF", 164)
+local closeButton = makeButton("Close", "FECHAR X", 207)
+
+-- ASSINATURA
+local footer = Instance.new("TextLabel")
+footer.Size = UDim2.new(1, 0, 0, 25)
+footer.Position = UDim2.new(0, 0, 1, -25)
+footer.BackgroundTransparency = 1
+footer.Text = "MADE BY ARNUR"
+footer.TextColor3 = Color3.fromRGB(180, 180, 180)
+footer.Font = Enum.Font.Gotham
+footer.TextSize = 11
+footer.Parent = frame
+
+-- ARRASTAR PAINEL
+local dragging = false
+local dragStart
+local startPos
+
+title.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+    end
+end)
+
+local dragChanged = UIS.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPos.X.Scale,
+            startPos.X.Offset + delta.X,
+            startPos.Y.Scale,
+            startPos.Y.Offset + delta.Y
+        )
+    end
+end)
+
+local dragEnded = UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+-- NOCLIP
+local noclipConnection
+local originalCollision = {}
+
+local function setNoclip(enabled)
+    noclip = enabled
+    noclipButton.Text = noclip and "NOCLIP: ON" or "NOCLIP: OFF"
+
+    if noclipConnection then
+        noclipConnection:Disconnect()
+        noclipConnection = nil
+    end
+
+    if noclip then
+        noclipConnection = RunService.Stepped:Connect(function()
+            local character = player.Character
+            if not character then return end
+
+            for _, part in ipairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    if originalCollision[part] == nil then
+                        originalCollision[part] = part.CanCollide
+                    end
+                    part.CanCollide = false
+                end
+            end
+        end)
+    else
+        for part, oldValue in pairs(originalCollision) do
+            if part and part.Parent then
+                part.CanCollide = oldValue
+            end
+        end
+        table.clear(originalCollision)
+    end
+end
+
+noclipButton.MouseButton1Click:Connect(function()
+    setNoclip(not noclip)
+end)
+
+-- VOO
+local attachment
+local velocity
+local orientation
+local flyConnection
+
+local function stopFly()
+    flying = false
+
+    if flyConnection then
+        flyConnection:Disconnect()
+        flyConnection = nil
+    end
+
+    if velocity then
+        velocity:Destroy()
+        velocity = nil
+    end
+
+    if orientation then
+        orientation:Destroy()
+        orientation = nil
+    end
+
+    if attachment then
+        attachment:Destroy()
+        attachment = nil
+    end
+
+    flyButton.Text = "FLY: OFF"
+end
+
+local function startFly()
+    local character = player.Character
+    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+
+    if not root or not humanoid then return end
+
+    flying = true
+    flyButton.Text = "FLY: ON"
+
+    attachment = Instance.new("Attachment")
+    attachment.Parent = root
+
+    velocity = Instance.new("LinearVelocity")
+    velocity.Attachment0 = attachment
+    velocity.MaxForce = math.huge
+    velocity.VectorVelocity = Vector3.zero
+    velocity.Parent = root
+
+    orientation = Instance.new("AlignOrientation")
+    orientation.Attachment0 = attachment
+    orientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    orientation.MaxTorque = math.huge
+    orientation.Parent = root
+
+    flyConnection = RunService.RenderStepped:Connect(function()
+        if not flying or not root.Parent then
+            stopFly()
+            return
+        end
+
+        local camera = workspace.CurrentCamera
+        local direction = Vector3.zero
+
+        if UIS:IsKeyDown(Enum.KeyCode.W) then
+            direction += camera.CFrame.LookVector
+        end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then
+            direction -= camera.CFrame.LookVector
+        end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then
+            direction += camera.CFrame.RightVector
+        end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then
+            direction -= camera.CFrame.RightVector
+        end
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then
+            direction += Vector3.yAxis
+        end
+        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then
+            direction -= Vector3.yAxis
+        end
+
+        velocity.VectorVelocity = direction.Magnitude > 0
+            and direction.Unit * flySpeed
+            or Vector3.zero
+
+        orientation.CFrame = camera.CFrame
+    end)
+end
+
+flyButton.MouseButton1Click:Connect(function()
+    if flying then
+        stopFly()
+    else
+        startFly()
+    end
+end)
+
+-- VELOCIDADE
+speedButton.MouseButton1Click:Connect(function()
+    flySpeed = math.min(flySpeed + 20, 300)
+    speedButton.Text = "VELOCIDADE: " .. flySpeed
+end)
+
+decreaseButton.MouseButton1Click:Connect(function()
+    flySpeed = math.max(flySpeed - 20, 10)
+    speedButton.Text = "VELOCIDADE: " .. flySpeed
+end)
+
+-- FECHAR COMPLETAMENTE
+closeButton.MouseButton1Click:Connect(function()
+    if closed then return end
+    closed = true
+
+    stopFly()
+    setNoclip(false)
+
+    dragging = false
+    dragChanged:Disconnect()
+    dragEnded:Disconnect()
+
+    gui:Destroy()
+end)
+
+-- RENASCIMENTO
+player.CharacterAdded:Connect(function()
+    stopFly()
+    setNoclip(false)
+end)
+

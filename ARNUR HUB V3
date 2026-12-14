@@ -1,0 +1,1082 @@
+
+--[[
+    ARNUR'S HUB
+    MADE BY ARNUR
+    Roblox Studio - StarterPlayerScripts
+]]
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+if not player then
+    warn("[ARNUR'S HUB] Execute este script no cliente, dentro de uma partida.")
+    return
+end
+local playerGui = player:WaitForChild("PlayerGui", 10)
+if not playerGui then
+    warn("[ARNUR'S HUB] PlayerGui não foi encontrado.")
+    return
+end
+
+local old = playerGui:FindFirstChild("ArnursHub")
+if old then old:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "ArnursHub"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+local BLACK = Color3.fromRGB(12, 12, 12)
+local PANEL = Color3.fromRGB(22, 22, 22)
+local DARK = Color3.fromRGB(30, 30, 30)
+local WHITE = Color3.fromRGB(245, 245, 245)
+local GRAY = Color3.fromRGB(150, 150, 150)
+
+local character, humanoid, root
+local function updateCharacter()
+    character = player.Character or player.CharacterAdded:Wait()
+    if not character then return false end
+    humanoid = character:WaitForChild("Humanoid", 10)
+    root = character:WaitForChild("HumanoidRootPart", 10)
+    return humanoid ~= nil and root ~= nil
+end
+if not updateCharacter() then
+    warn("[ARNUR'S HUB] Personagem ainda não carregou. Entre novamente na partida e execute o script.")
+    return
+end
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(760, 500)
+frame.Position = UDim2.new(0.5, -380, 0.5, -250)
+frame.BackgroundColor3 = BLACK
+frame.BorderSizePixel = 0
+frame.Parent = gui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(65, 65, 65)
+stroke.Thickness = 1.5
+stroke.Parent = frame
+
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 55)
+header.BackgroundColor3 = PANEL
+header.BorderSizePixel = 0
+header.Parent = frame
+Instance.new("UICorner", header).CornerRadius = UDim.new(0, 12)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -150, 1, 0)
+title.Position = UDim2.fromOffset(18, 0)
+title.BackgroundTransparency = 1
+title.Text = "ARNUR'S HUB"
+title.TextColor3 = WHITE
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 21
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+local function headerButton(text, x)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(38, 34)
+    b.Position = UDim2.new(1, x, 0, 10)
+    b.BackgroundColor3 = DARK
+    b.Text = text
+    b.TextColor3 = WHITE
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 18
+    b.Parent = header
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+    return b
+end
+
+local minimize = headerButton("—", -92)
+local close = headerButton("X", -46)
+
+local sidebar = Instance.new("Frame")
+sidebar.Position = UDim2.fromOffset(0, 55)
+sidebar.Size = UDim2.new(0, 175, 1, -55)
+sidebar.BackgroundColor3 = PANEL
+sidebar.BorderSizePixel = 0
+sidebar.Parent = frame
+
+local pages = {}
+local navButtons = {}
+
+local content = Instance.new("Frame")
+content.Position = UDim2.fromOffset(190, 70)
+content.Size = UDim2.new(1, -205, 1, -85)
+content.BackgroundTransparency = 1
+content.Parent = frame
+
+local function createPage(name)
+    local page = Instance.new("ScrollingFrame")
+    page.Name = name
+    page.Size = UDim2.fromScale(1, 1)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 4
+    page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    page.Visible = false
+    page.Parent = content
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 9)
+    layout.Parent = page
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        page.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10)
+    end)
+
+    pages[name] = page
+    return page
+end
+
+local function selectPage(name)
+    for pageName, page in pairs(pages) do
+        page.Visible = pageName == name
+    end
+    for pageName, button in pairs(navButtons) do
+        button.BackgroundColor3 = pageName == name and DARK or PANEL
+    end
+end
+
+local function addTab(name, y)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -18, 0, 42)
+    b.Position = UDim2.fromOffset(9, y)
+    b.BackgroundColor3 = PANEL
+    b.Text = "   " .. name
+    b.TextColor3 = WHITE
+    b.TextSize = 14
+    b.Font = Enum.Font.GothamSemibold
+    b.TextXAlignment = Enum.TextXAlignment.Left
+    b.Parent = sidebar
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+    b.MouseButton1Click:Connect(function()
+        selectPage(name)
+    end)
+    navButtons[name] = b
+    createPage(name)
+end
+
+local tabNames = {"Main", "Movement", "Avatar", "Tools", "Settings", "ANOTHER SCRIPTS"}
+for i, name in ipairs(tabNames) do
+    addTab(name, 12 + (i - 1) * 49)
+end
+
+local function makeButton(page, text, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -8, 0, 42)
+    b.BackgroundColor3 = PANEL
+    b.Text = text
+    b.TextColor3 = WHITE
+    b.Font = Enum.Font.GothamSemibold
+    b.TextSize = 14
+    b.Parent = page
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    b.MouseButton1Click:Connect(function()
+        callback(b)
+    end)
+    return b
+end
+
+local function makeToggle(page, text, callback)
+    local enabled = false
+    local button = makeButton(page, text .. ": OFF", function(b)
+        enabled = not enabled
+        b.Text = text .. (enabled and ": ON" or ": OFF")
+        callback(enabled)
+    end)
+    return button
+end
+
+local function makeSlider(page, text, initial, callback)
+    local value = initial
+    local b = makeButton(page, text .. ": " .. tostring(value), function(btn)
+        value = value + 5
+        if value > 100 then value = 5 end
+        btn.Text = text .. ": " .. tostring(value)
+        callback(value)
+    end)
+    callback(value)
+    return b
+end
+
+-- MOVIMENTO
+local flying = false
+local flySpeed = 55
+local flyConnection
+local flyVelocity
+
+local function stopFly()
+    flying = false
+    if flyConnection then flyConnection:Disconnect() flyConnection = nil end
+    if flyVelocity then flyVelocity:Destroy() flyVelocity = nil end
+    if root then
+        local attachment = root:FindFirstChild("ArnurFlyAttachment")
+        if attachment then attachment:Destroy() end
+    end
+end
+
+local function startFly()
+    if flying or not root then return end
+    flying = true
+
+    local attachment = Instance.new("Attachment")
+    attachment.Name = "ArnurFlyAttachment"
+    attachment.Parent = root
+
+    flyVelocity = Instance.new("LinearVelocity")
+    flyVelocity.Attachment0 = attachment
+    flyVelocity.MaxForce = math.huge
+    flyVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
+    flyVelocity.VectorVelocity = Vector3.zero
+    flyVelocity.Parent = root
+
+    flyConnection = RunService.RenderStepped:Connect(function()
+        if not flying or not root then return end
+
+        local camera = workspace.CurrentCamera
+        local direction = Vector3.zero
+
+        if UIS:IsKeyDown(Enum.KeyCode.W) then direction += camera.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then direction -= camera.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then direction -= camera.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then direction += camera.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then direction += Vector3.new(0, 1, 0) end
+        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then direction -= Vector3.new(0, 1, 0) end
+
+        flyVelocity.VectorVelocity = direction.Magnitude > 0
+            and direction.Unit * flySpeed or Vector3.zero
+    end)
+end
+
+local noclip = false
+local originalCollisions = {}
+
+local function setNoclip(enabled)
+    noclip = enabled
+    if not character then return end
+
+    if enabled then
+        for _, part in ipairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                originalCollisions[part] = part.CanCollide
+                part.CanCollide = false
+            end
+        end
+    else
+        for part, value in pairs(originalCollisions) do
+            if part and part.Parent then part.CanCollide = value end
+        end
+        table.clear(originalCollisions)
+    end
+end
+
+makeToggle(pages.Movement, "FLY", function(v)
+    if v then startFly() else stopFly() end
+end)
+
+makeSlider(pages.Movement, "FLY SPEED", 55, function(v)
+    flySpeed = v
+end)
+
+makeToggle(pages.Movement, "NOCLIP", setNoclip)
+
+-- WALL WALK
+local wallWalking = false
+local wallWalkConnection
+local wallAttachment
+local wallAlign
+local wallForce
+local wallRayParams = RaycastParams.new()
+wallRayParams.FilterType = Enum.RaycastFilterType.Exclude
+wallRayParams.IgnoreWater = true
+
+local WALL_CLIMB_SPEED = 24
+local WALL_SIDE_SPEED = 18
+local WALL_STICK_FORCE = 45
+
+local function stopWallWalk()
+    wallWalking = false
+    if wallWalkConnection then
+        wallWalkConnection:Disconnect()
+        wallWalkConnection = nil
+    end
+    if wallAlign then wallAlign:Destroy() wallAlign = nil end
+    if wallForce then wallForce:Destroy() wallForce = nil end
+    if wallAttachment then wallAttachment:Destroy() wallAttachment = nil end
+
+    if humanoid then
+        humanoid.AutoRotate = true
+        humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+    end
+end
+
+local function startWallWalk()
+    if wallWalking or not character or not root or not humanoid then return end
+    wallWalking = true
+    humanoid.AutoRotate = false
+    humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+
+    wallAttachment = Instance.new("Attachment")
+    wallAttachment.Name = "ArnurWallWalkAttachment"
+    wallAttachment.Parent = root
+
+    wallAlign = Instance.new("AlignOrientation")
+    wallAlign.Name = "ArnurWallWalkAlign"
+    wallAlign.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    wallAlign.Attachment0 = wallAttachment
+    wallAlign.RigidityEnabled = false
+    wallAlign.Responsiveness = 35
+    wallAlign.MaxTorque = 1000000
+    wallAlign.Parent = root
+
+    wallForce = Instance.new("VectorForce")
+    wallForce.Name = "ArnurWallWalkForce"
+    wallForce.Attachment0 = wallAttachment
+    wallForce.RelativeTo = Enum.ActuatorRelativeTo.World
+    wallForce.ApplyAtCenterOfMass = true
+    wallForce.Parent = root
+
+    wallRayParams.FilterDescendantsInstances = {character}
+
+    wallWalkConnection = RunService.Heartbeat:Connect(function()
+        if not wallWalking or not root or not root.Parent or not humanoid or humanoid.Health <= 0 then
+            stopWallWalk()
+            return
+        end
+
+        wallRayParams.FilterDescendantsInstances = {character}
+
+        -- Detecta paredes ao redor do personagem, sem considerar chão/teto.
+        local directions = {
+            Vector3.new(1, 0, 0),
+            Vector3.new(-1, 0, 0),
+            Vector3.new(0, 0, 1),
+            Vector3.new(0, 0, -1)
+        }
+
+        local hit
+        local nearestDistance = math.huge
+        for _, direction in ipairs(directions) do
+            local result = workspace:Raycast(root.Position, direction * 4, wallRayParams)
+            if result and math.abs(result.Normal.Y) < 0.35 and result.Distance < nearestDistance then
+                hit = result
+                nearestDistance = result.Distance
+            end
+        end
+
+        if not hit then
+            wallForce.Force = Vector3.zero
+            return
+        end
+
+        local normal = hit.Normal.Unit
+
+        -- A frente do personagem fica paralela à parede e o "topo" aponta para fora dela.
+        local camera = workspace.CurrentCamera
+        local cameraLook = camera and camera.CFrame.LookVector or root.CFrame.LookVector
+        local forward = cameraLook - normal * cameraLook:Dot(normal)
+        if forward.Magnitude < 0.05 then
+            forward = Vector3.yAxis:Cross(normal)
+        end
+        forward = forward.Unit
+        wallAlign.CFrame = CFrame.lookAt(Vector3.zero, forward, normal)
+
+        -- Anula a gravidade e mantém o personagem junto da parede.
+        local mass = root.AssemblyMass
+        wallForce.Force =
+            Vector3.new(0, workspace.Gravity * mass, 0)
+            - normal * mass * WALL_STICK_FORCE
+
+        -- Controles explícitos: W/S sobem e descem; A/D atravessam a parede.
+        -- MoveDirection do Humanoid não serve para subir numa parede vertical.
+        local climb = 0
+        if UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up) then
+            climb += 1
+        end
+        if UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down) then
+            climb -= 1
+        end
+
+        local side = 0
+        if UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right) then
+            side += 1
+        end
+        if UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left) then
+            side -= 1
+        end
+
+        -- Eixo lateral sempre paralelo à parede e horizontal.
+        local lateral = Vector3.yAxis:Cross(normal)
+        if lateral.Magnitude < 0.05 then
+            lateral = root.CFrame.RightVector
+        end
+        lateral = lateral.Unit
+
+        local targetVelocity =
+            Vector3.yAxis * (climb * WALL_CLIMB_SPEED)
+            + lateral * (side * WALL_SIDE_SPEED)
+            - normal * 2
+
+        root.AssemblyLinearVelocity = targetVelocity
+    end)
+end
+
+makeToggle(pages.Movement, "WALL WALK", function(enabled)
+    if enabled then startWallWalk() else stopWallWalk() end
+end)
+
+makeSlider(pages.Movement, "WALK SPEED", 16, function(v)
+    if humanoid then humanoid.WalkSpeed = v end
+end)
+
+makeToggle(pages.Movement, "SUPER PULO", function(v)
+    if humanoid then
+        humanoid.UseJumpPower = true
+        humanoid.JumpPower = v and 100 or 50
+    end
+end)
+
+-- PERSONAGEM
+-- VISUAL C00LKIDD ORIGINAL (LOCAL)
+-- Aparência inspirada no avatar clássico: corpo vermelho e sem roupas clássicas.
+local c00lkiddEnabled = false
+local c00lkiddOriginalColors = {}
+local c00lkiddOriginalClothes = {}
+local c00lkiddOriginalAccessories = {}
+local c00lkiddChestGui = nil
+local c00lkiddFaceGui = nil
+local c00lkiddOriginalFaceDecals = {}
+
+local function addC00lkiddFace()
+    if c00lkiddFaceGui then
+        c00lkiddFaceGui:Destroy()
+        c00lkiddFaceGui = nil
+    end
+
+    local head = character:FindFirstChild("Head")
+    if not head then return end
+
+    local surface = Instance.new("SurfaceGui")
+    surface.Name = "C00LKIDDClassicFace"
+    surface.Face = Enum.NormalId.Front
+    surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+    surface.PixelsPerStud = 100
+    surface.LightInfluence = 0
+    surface.Parent = head
+
+    local function eye(x)
+        local dot = Instance.new("Frame")
+        dot.BorderSizePixel = 0
+        dot.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        dot.Size = UDim2.fromScale(0.075, 0.12)
+        dot.Position = UDim2.fromScale(x, 0.29)
+        dot.Parent = surface
+    end
+
+    eye(0.31)
+    eye(0.61)
+
+    local smile = Instance.new("TextLabel")
+    smile.BackgroundTransparency = 1
+    smile.Size = UDim2.fromScale(0.62, 0.40)
+    smile.Position = UDim2.fromScale(0.19, 0.43)
+    smile.Text = "⌣"
+    smile.TextColor3 = Color3.fromRGB(0, 0, 0)
+    smile.TextStrokeTransparency = 1
+    smile.Font = Enum.Font.Gotham
+    smile.TextScaled = true
+    smile.Parent = surface
+
+    c00lkiddFaceGui = surface
+end
+
+local function addC00lkiddChestText()
+    if c00lkiddChestGui then
+        c00lkiddChestGui:Destroy()
+        c00lkiddChestGui = nil
+    end
+
+    local torso = character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
+    if not torso then return end
+
+    local surface = Instance.new("SurfaceGui")
+    surface.Name = "C00LKIDDChestText"
+    surface.Face = Enum.NormalId.Front
+    surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+    surface.PixelsPerStud = 70
+    surface.LightInfluence = 0
+    surface.Parent = torso
+
+    local label = Instance.new("TextLabel")
+    label.Name = "TeamText"
+    label.Size = UDim2.fromScale(1, 1)
+    label.BackgroundTransparency = 1
+    label.Text = "team c00lkidd\njoin today!"
+    label.TextColor3 = Color3.fromRGB(0, 0, 0)
+    label.TextStrokeTransparency = 1
+    label.Font = Enum.Font.Arial
+    label.TextScaled = true
+    label.TextWrapped = true
+    label.Parent = surface
+
+    c00lkiddChestGui = surface
+end
+
+local function setC00lkidd(state)
+    c00lkiddEnabled = state
+    if not character then return end
+
+    if state then
+        table.clear(c00lkiddOriginalColors)
+        table.clear(c00lkiddOriginalClothes)
+        table.clear(c00lkiddOriginalAccessories)
+        table.clear(c00lkiddOriginalFaceDecals)
+
+        local red = Color3.fromRGB(255, 0, 0)
+
+        for _, item in ipairs(character:GetDescendants()) do
+            if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
+                c00lkiddOriginalColors[item] = item.Color
+                item.Color = red
+            elseif item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") then
+                if item:IsA("Shirt") then
+                    c00lkiddOriginalClothes[item] = {kind = "Shirt", value = item.ShirtTemplate}
+                    item.ShirtTemplate = ""
+                elseif item:IsA("Pants") then
+                    c00lkiddOriginalClothes[item] = {kind = "Pants", value = item.PantsTemplate}
+                    item.PantsTemplate = ""
+                else
+                    c00lkiddOriginalClothes[item] = {kind = "ShirtGraphic", value = item.Graphic}
+                    item.Graphic = ""
+                end
+            elseif item:IsA("Decal") and item.Parent and item.Parent.Name == "Head" then
+                c00lkiddOriginalFaceDecals[item] = item.Transparency
+                item.Transparency = 1
+            elseif item:IsA("Accessory") then
+                local handle = item:FindFirstChild("Handle")
+                if handle and handle:IsA("BasePart") then
+                    c00lkiddOriginalAccessories[handle] = handle.LocalTransparencyModifier
+                    handle.LocalTransparencyModifier = 1
+                end
+            end
+        end
+        addC00lkiddChestText()
+        addC00lkiddFace()
+    else
+        if c00lkiddChestGui then
+            c00lkiddChestGui:Destroy()
+            c00lkiddChestGui = nil
+        end
+        if c00lkiddFaceGui then
+            c00lkiddFaceGui:Destroy()
+            c00lkiddFaceGui = nil
+        end
+        for decal, oldTransparency in pairs(c00lkiddOriginalFaceDecals) do
+            if decal and decal.Parent then decal.Transparency = oldTransparency end
+        end
+        for part, oldColor in pairs(c00lkiddOriginalColors) do
+            if part and part.Parent then part.Color = oldColor end
+        end
+        for item, data in pairs(c00lkiddOriginalClothes) do
+            if item and item.Parent then
+                if data.kind == "Shirt" then
+                    item.ShirtTemplate = data.value
+                elseif data.kind == "Pants" then
+                    item.PantsTemplate = data.value
+                elseif data.kind == "ShirtGraphic" then
+                    item.Graphic = data.value
+                end
+            end
+        end
+        for handle, oldTransparency in pairs(c00lkiddOriginalAccessories) do
+            if handle and handle.Parent then
+                handle.LocalTransparencyModifier = oldTransparency
+            end
+        end
+        table.clear(c00lkiddOriginalColors)
+        table.clear(c00lkiddOriginalClothes)
+        table.clear(c00lkiddOriginalAccessories)
+        table.clear(c00lkiddOriginalFaceDecals)
+    end
+end
+
+
+local hiddenHead = false
+local headParts = {}
+
+makeToggle(pages.Avatar, "HEADLESS VISUAL", function(v)
+    if not character then return end
+    local head = character:FindFirstChild("Head")
+    if not head then return end
+
+    if v then
+        headParts = {}
+        for _, item in ipairs(head:GetDescendants()) do
+            if item:IsA("Decal") or item:IsA("Texture") then
+                headParts[item] = item.Transparency
+                item.Transparency = 1
+            end
+        end
+        headParts[head] = head.Transparency
+        head.Transparency = 1
+    else
+        for item, transparency in pairs(headParts) do
+            if item and item.Parent then item.Transparency = transparency end
+        end
+        headParts = {}
+    end
+end)
+
+-- INVISIBILIDADE LOCAL
+-- Esta opção oculta o personagem apenas na tela deste jogador.
+local invisible = false
+local invisibleParts = {}
+local invisibleDecals = {}
+local invisibleDescendantConnection
+
+local function applyInvisibilityToObject(item)
+    if item:IsA("BasePart") then
+        if invisibleParts[item] == nil then
+            invisibleParts[item] = item.LocalTransparencyModifier
+        end
+        item.LocalTransparencyModifier = 1
+    elseif item:IsA("Decal") or item:IsA("Texture") then
+        if invisibleDecals[item] == nil then
+            invisibleDecals[item] = item.Transparency
+        end
+        item.Transparency = 1
+    end
+end
+
+local function setInvisible(state)
+    invisible = state
+
+    if invisibleDescendantConnection then
+        invisibleDescendantConnection:Disconnect()
+        invisibleDescendantConnection = nil
+    end
+
+    if not character then return end
+
+    if state then
+        table.clear(invisibleParts)
+        table.clear(invisibleDecals)
+
+        for _, item in ipairs(character:GetDescendants()) do
+            applyInvisibilityToObject(item)
+        end
+
+        invisibleDescendantConnection = character.DescendantAdded:Connect(function(item)
+            if invisible then
+                applyInvisibilityToObject(item)
+            end
+        end)
+    else
+        for item, oldValue in pairs(invisibleParts) do
+            if item and item.Parent then
+                item.LocalTransparencyModifier = oldValue
+            end
+        end
+        for item, oldValue in pairs(invisibleDecals) do
+            if item and item.Parent then
+                item.Transparency = oldValue
+            end
+        end
+        table.clear(invisibleParts)
+        table.clear(invisibleDecals)
+    end
+end
+
+makeToggle(pages.Avatar, "INVISIBILIDADE", function(v)
+    setInvisible(v)
+end)
+
+local legTransparency = {}
+
+local function setLegsHidden(side, hidden)
+    if not character then return end
+    local names = side == "Left"
+        and {"Left Leg", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot"}
+        or {"Right Leg", "RightUpperLeg", "RightLowerLeg", "RightFoot"}
+
+    for _, name in ipairs(names) do
+        local part = character:FindFirstChild(name)
+        if part and part:IsA("BasePart") then
+            if hidden then
+                legTransparency[part] = part.Transparency
+                part.Transparency = 1
+            elseif legTransparency[part] ~= nil then
+                part.Transparency = legTransparency[part]
+                legTransparency[part] = nil
+            end
+        end
+    end
+end
+
+makeToggle(pages.Avatar, "ESCONDER PERNA ESQUERDA", function(v)
+    setLegsHidden("Left", v)
+end)
+
+makeToggle(pages.Avatar, "ESCONDER PERNA DIREITA", function(v)
+    setLegsHidden("Right", v)
+end)
+
+-- GIRO DO PRÓPRIO PERSONAGEM
+local spinning = false
+local spinSpeed = 20
+local spinConnection
+
+local function stopSpin()
+    spinning = false
+    if spinConnection then spinConnection:Disconnect() spinConnection = nil end
+    if humanoid then humanoid.AutoRotate = true end
+end
+
+local function startSpin()
+    if spinning or not root then return end
+    spinning = true
+    if humanoid then humanoid.AutoRotate = false end
+
+    spinConnection = RunService.Heartbeat:Connect(function(dt)
+        if spinning and root then
+            root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed * dt), 0)
+        end
+    end)
+end
+
+makeToggle(pages.Tools, "SPIN FAST", function(v)
+    if v then startSpin() else stopSpin() end
+end)
+
+makeSlider(pages.Tools, "SPIN SPEED", 20, function(v)
+    spinSpeed = v
+end)
+
+makeToggle(pages.Tools, "SPIN FAST EXTREME", function(v)
+    spinSpeed = v and 100 or 20
+end)
+
+-- FPS DISPLAY
+local fpsEnabled = false
+local fpsConnection = nil
+local fpsLabel = Instance.new("TextLabel")
+fpsLabel.Name = "ArnurFPSDisplay"
+fpsLabel.Size = UDim2.fromOffset(120, 32)
+fpsLabel.Position = UDim2.new(1, -132, 0, 12)
+fpsLabel.BackgroundColor3 = BLACK
+fpsLabel.BackgroundTransparency = 0.15
+fpsLabel.BorderSizePixel = 0
+fpsLabel.Text = "FPS: --"
+fpsLabel.TextColor3 = WHITE
+fpsLabel.TextSize = 16
+fpsLabel.Font = Enum.Font.GothamBold
+fpsLabel.Visible = false
+fpsLabel.Parent = gui
+
+local fpsCorner = Instance.new("UICorner")
+fpsCorner.CornerRadius = UDim.new(0, 8)
+fpsCorner.Parent = fpsLabel
+
+local fpsStroke = Instance.new("UIStroke")
+fpsStroke.Color = Color3.fromRGB(75, 75, 75)
+fpsStroke.Thickness = 1
+fpsStroke.Parent = fpsLabel
+
+local function setFPSDisplay(enabled)
+    fpsEnabled = enabled
+    fpsLabel.Visible = enabled
+
+    if fpsConnection then
+        fpsConnection:Disconnect()
+        fpsConnection = nil
+    end
+
+    if not enabled then
+        fpsLabel.Text = "FPS: --"
+        return
+    end
+
+    local frames = 0
+    local elapsed = 0
+
+    fpsConnection = RunService.RenderStepped:Connect(function(dt)
+        frames += 1
+        elapsed += dt
+
+        if elapsed >= 0.5 then
+            local fps = math.floor(frames / elapsed + 0.5)
+            fpsLabel.Text = "FPS: " .. tostring(fps)
+            frames = 0
+            elapsed = 0
+        end
+    end)
+end
+
+makeToggle(pages["ANOTHER SCRIPTS"], "FPS DISPLAY", function(v)
+    setFPSDisplay(v)
+end)
+
+
+-- PING DISPLAY
+local Stats = game:GetService("Stats")
+local pingConnection = nil
+local pingLabel = Instance.new("TextLabel")
+pingLabel.Name = "ArnurPingDisplay"
+pingLabel.Size = UDim2.fromOffset(120, 32)
+pingLabel.Position = UDim2.new(1, -132, 0, 50)
+pingLabel.BackgroundColor3 = BLACK
+pingLabel.BackgroundTransparency = 0.15
+pingLabel.BorderSizePixel = 0
+pingLabel.Text = "PING: --"
+pingLabel.TextColor3 = WHITE
+pingLabel.TextSize = 16
+pingLabel.Font = Enum.Font.GothamBold
+pingLabel.Visible = false
+pingLabel.Parent = gui
+
+local pingCorner = Instance.new("UICorner")
+pingCorner.CornerRadius = UDim.new(0, 8)
+pingCorner.Parent = pingLabel
+
+local pingStroke = Instance.new("UIStroke")
+pingStroke.Color = Color3.fromRGB(75, 75, 75)
+pingStroke.Thickness = 1
+pingStroke.Parent = pingLabel
+
+local function readPing()
+    local ok, value = pcall(function()
+        local network = Stats:FindFirstChild("Network")
+        local serverStats = network and network:FindFirstChild("ServerStatsItem")
+        local dataPing = serverStats and serverStats:FindFirstChild("Data Ping")
+        if not dataPing then return nil end
+        return dataPing:GetValueString()
+    end)
+    if ok and value then
+        return tostring(value)
+    end
+    return nil
+end
+
+local function setPingDisplay(enabled)
+    pingLabel.Visible = enabled
+    if pingConnection then
+        pingConnection:Disconnect()
+        pingConnection = nil
+    end
+    if not enabled then
+        pingLabel.Text = "PING: --"
+        return
+    end
+    local elapsed = 0
+    pingConnection = RunService.Heartbeat:Connect(function(dt)
+        elapsed += dt
+        if elapsed >= 1 then
+            local value = readPing()
+            pingLabel.Text = value and ("PING: " .. value) or "PING: N/A"
+            elapsed = 0
+        end
+    end)
+    local value = readPing()
+    pingLabel.Text = value and ("PING: " .. value) or "PING: N/A"
+end
+
+makeToggle(pages["ANOTHER SCRIPTS"], "PING DISPLAY", function(v)
+    setPingDisplay(v)
+end)
+
+makeButton(pages.Settings, "RESET CHARACTER", function()
+    if not character or not humanoid or humanoid.Health <= 0 then
+        updateCharacter()
+    end
+
+    if humanoid and humanoid.Health > 0 then
+        humanoid.Health = 0
+    end
+end)
+
+
+makeToggle(pages["ANOTHER SCRIPTS"], "C00LKIDD ORIGINAL", function(v)
+    setC00lkidd(v)
+end)
+
+makeButton(pages["ANOTHER SCRIPTS"], "EXECUTAR C00LGUI V3RX", function(button)
+    local url = "https://raw.githubusercontent.com/MiRw3b/c00lgui-v3rx/main/c00lguiv3rx.lua"
+
+    button.Text = "CARREGANDO C00LGUI..."
+
+    local success, err = pcall(function()
+        local source = game:HttpGet(url)
+        local runScript = loadstring(source)
+        assert(runScript, "Não foi possível compilar o script remoto.")
+        runScript()
+    end)
+
+    if success then
+        button.Text = "C00LGUI EXECUTADO"
+    else
+        button.Text = "ERRO AO EXECUTAR - TENTE NOVAMENTE"
+        warn("[ARNUR'S HUB] Erro ao executar C00LGUI: " .. tostring(err))
+    end
+end)
+
+makeButton(pages.Main, "VOLTAR AO SPAWN", function(button)
+    -- Procura primeiro o spawn atribuído ao jogador; depois, um SpawnLocation válido.
+    local spawnPoint = player.RespawnLocation
+
+    if not spawnPoint or not spawnPoint:IsA("SpawnLocation") or not spawnPoint:IsDescendantOf(workspace) then
+        spawnPoint = nil
+        local fallbackSpawn = nil
+
+        for _, item in ipairs(workspace:GetDescendants()) do
+            if item:IsA("SpawnLocation") and item.Enabled then
+                fallbackSpawn = fallbackSpawn or item
+                if player.Team and item.TeamColor == player.Team.TeamColor then
+                    spawnPoint = item
+                    break
+                end
+            end
+        end
+
+        spawnPoint = spawnPoint or fallbackSpawn
+    end
+
+    if not spawnPoint then
+        button.Text = "SPAWN NÃO ENCONTRADO"
+        task.delay(2, function()
+            if button and button.Parent then button.Text = "VOLTAR AO SPAWN" end
+        end)
+        warn("[ARNUR'S HUB] Nenhum SpawnLocation foi encontrado neste mapa.")
+        return
+    end
+
+    if not character or not root or not root.Parent then
+        if not updateCharacter() then
+            button.Text = "PERSONAGEM NÃO CARREGOU"
+            return
+        end
+    end
+
+    root.AssemblyLinearVelocity = Vector3.zero
+    root.AssemblyAngularVelocity = Vector3.zero
+    root.CFrame = spawnPoint.CFrame + Vector3.new(0, 4, 0)
+    button.Text = "TELEPORTADO AO SPAWN!"
+    task.delay(2, function()
+        if button and button.Parent then button.Text = "VOLTAR AO SPAWN" end
+    end)
+end)
+
+makeButton(pages.Main, "ARNUR'S HUB", function() end)
+makeButton(pages.Main, "MADE BY ARNUR", function() end)
+makeButton(pages.Settings, "PARAR EFEITOS", function()
+    stopFly()
+    stopSpin()
+    stopWallWalk()
+    setNoclip(false)
+end)
+
+-- ARRASTAR JANELA
+local dragging = false
+local dragStart, startPosition
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPosition = frame.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+-- MINIMIZAR EM BOLINHA PRETA
+local minimized = false
+
+local bubble = Instance.new("TextButton")
+bubble.Name = "ArnurBubble"
+bubble.Size = UDim2.fromOffset(58, 58)
+bubble.Position = UDim2.new(1, -78, 1, -90)
+bubble.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+bubble.Text = "A"
+bubble.TextColor3 = WHITE
+bubble.TextSize = 25
+bubble.Font = Enum.Font.GothamBlack
+bubble.Visible = false
+bubble.Parent = gui
+Instance.new("UICorner", bubble).CornerRadius = UDim.new(1, 0)
+
+local bubbleStroke = Instance.new("UIStroke")
+bubbleStroke.Color = Color3.fromRGB(65, 65, 65)
+bubbleStroke.Thickness = 2
+bubbleStroke.Parent = bubble
+
+minimize.MouseButton1Click:Connect(function()
+    minimized = true
+    frame.Visible = false
+    bubble.Visible = true
+end)
+
+bubble.MouseButton1Click:Connect(function()
+    minimized = false
+    bubble.Visible = false
+    frame.Visible = true
+end)
+
+-- FECHAR COMPLETAMENTE
+close.MouseButton1Click:Connect(function()
+    setFPSDisplay(false)
+    setPingDisplay(false)
+    stopFly()
+    stopSpin()
+    stopWallWalk()
+    setNoclip(false)
+    if invisible then
+        setInvisible(false)
+    end
+    if c00lkiddEnabled then
+        setC00lkidd(false)
+    end
+    gui:Destroy()
+end)
+
+-- RESPAWN
+player.CharacterAdded:Connect(function()
+    stopFly()
+    stopSpin()
+    stopWallWalk()
+    if invisibleDescendantConnection then
+        invisibleDescendantConnection:Disconnect()
+        invisibleDescendantConnection = nil
+    end
+    task.wait(0.5)
+    updateCharacter()
+    table.clear(originalCollisions)
+    if invisible then
+        setInvisible(true)
+    end
+    if c00lkiddEnabled then
+        setC00lkidd(true)
+    end
+end)
+
+selectPage("Main")

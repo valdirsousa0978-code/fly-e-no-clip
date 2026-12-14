@@ -1,0 +1,2570 @@
+
+--[[
+    ARNUR'S HUB
+    MADE BY ARNUR
+    Roblox Studio - StarterPlayerScripts
+]]
+
+local function __ARNURS_HUB_START()
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+if not player then
+    warn("[ARNUR'S HUB] Run this script on the client while inside a game.")
+    return
+end
+local playerGui = player:WaitForChild("PlayerGui", 10)
+if not playerGui then
+    warn("[ARNUR'S HUB] PlayerGui was not found.")
+    return
+end
+
+local old = playerGui:FindFirstChild("ArnursHub")
+if old then old:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "ArnursHub"
+gui.ResetOnSpawn = false
+gui.Parent = playerGui
+
+local BLACK = Color3.fromRGB(12, 12, 12)
+local PANEL = Color3.fromRGB(22, 22, 22)
+local DARK = Color3.fromRGB(30, 30, 30)
+local WHITE = Color3.fromRGB(245, 245, 245)
+local GRAY = Color3.fromRGB(150, 150, 150)
+
+local character, humanoid, root
+local function updateCharacter()
+    character = player.Character or player.CharacterAdded:Wait()
+    if not character then return false end
+    humanoid = character:WaitForChild("Humanoid", 10)
+    root = character:WaitForChild("HumanoidRootPart", 10)
+    return humanoid ~= nil and root ~= nil
+end
+if not updateCharacter() then
+    warn("[ARNUR'S HUB] Character has not loaded yet. Rejoin the game and run the script again.")
+    return
+end
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.fromOffset(760, 500)
+frame.Position = UDim2.new(0.5, -380, 0.5, -250)
+frame.BackgroundColor3 = BLACK
+frame.BorderSizePixel = 0
+frame.Parent = gui
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+
+local stroke = Instance.new("UIStroke")
+stroke.Color = Color3.fromRGB(65, 65, 65)
+stroke.Thickness = 1.5
+stroke.Parent = frame
+
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 55)
+header.BackgroundColor3 = PANEL
+header.BorderSizePixel = 0
+header.Parent = frame
+Instance.new("UICorner", header).CornerRadius = UDim.new(0, 12)
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -150, 1, 0)
+title.Position = UDim2.fromOffset(18, 0)
+title.BackgroundTransparency = 1
+title.Text = "ARNUR'S HUB"
+title.TextColor3 = WHITE
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 21
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+local function headerButton(text, x)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.fromOffset(38, 34)
+    b.Position = UDim2.new(1, x, 0, 10)
+    b.BackgroundColor3 = DARK
+    b.Text = text
+    b.TextColor3 = WHITE
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 18
+    b.Parent = header
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+    return b
+end
+
+local minimize = headerButton("—", -92)
+local close = headerButton("X", -46)
+
+local sidebar = Instance.new("Frame")
+sidebar.Position = UDim2.fromOffset(0, 55)
+sidebar.Size = UDim2.new(0, 175, 1, -55)
+sidebar.BackgroundColor3 = PANEL
+sidebar.BorderSizePixel = 0
+sidebar.Parent = frame
+
+local pages = {}
+local navButtons = {}
+
+local content = Instance.new("Frame")
+content.Position = UDim2.fromOffset(190, 70)
+content.Size = UDim2.new(1, -205, 1, -85)
+content.BackgroundTransparency = 1
+content.Parent = frame
+
+local function createPage(name)
+    local page = Instance.new("ScrollingFrame")
+    page.Name = name
+    page.Size = UDim2.fromScale(1, 1)
+    page.BackgroundTransparency = 1
+    page.BorderSizePixel = 0
+    page.ScrollBarThickness = 4
+    page.CanvasSize = UDim2.new(0, 0, 0, 0)
+    page.Visible = false
+    page.Parent = content
+
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 9)
+    layout.Parent = page
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        page.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 10)
+    end)
+
+    pages[name] = page
+    return page
+end
+
+local function selectPage(name)
+    for pageName, page in pairs(pages) do
+        page.Visible = pageName == name
+    end
+    for pageName, button in pairs(navButtons) do
+        button.BackgroundColor3 = pageName == name
+            and (gui:GetAttribute("ArnurThemeAccent") or DARK)
+            or (gui:GetAttribute("ArnurThemePanel") or PANEL)
+    end
+end
+
+local function addTab(name, y)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -18, 0, 42)
+    b.Position = UDim2.fromOffset(9, y)
+    b.BackgroundColor3 = PANEL
+    b.Text = "   " .. name
+    b.TextColor3 = WHITE
+    b.TextSize = 14
+    b.Font = Enum.Font.GothamSemibold
+    b.TextXAlignment = Enum.TextXAlignment.Left
+    b.Parent = sidebar
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 7)
+    b.MouseButton1Click:Connect(function()
+        selectPage(name)
+    end)
+    navButtons[name] = b
+    createPage(name)
+end
+
+local tabNames = {"Main", "Movement", "Avatar", "Tools", "Settings", "ANOTHER SCRIPTS", "EXECUTOR"}
+for i, name in ipairs(tabNames) do
+    addTab(name, 12 + (i - 1) * 49)
+end
+
+local function makeButton(page, text, callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1, -8, 0, 42)
+    b.BackgroundColor3 = PANEL
+    b.Text = text
+    b.TextColor3 = WHITE
+    b.Font = Enum.Font.GothamSemibold
+    b.TextSize = 14
+    b.Parent = page
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+    b.MouseButton1Click:Connect(function()
+        callback(b)
+    end)
+    return b
+end
+
+-- Controls registered for saving/loading hub settings.
+local configControls = {}
+
+local function makeToggle(page, text, callback)
+    local enabled = false
+    local button
+    local function apply(value)
+        enabled = value == true
+        if button then button.Text = text .. (enabled and ": ON" or ": OFF") end
+        callback(enabled)
+    end
+    button = makeButton(page, text .. ": OFF", function()
+        apply(not enabled)
+    end)
+    table.insert(configControls, {
+        key = text,
+        kind = "toggle",
+        get = function() return enabled end,
+        set = apply
+    })
+    return button
+end
+
+local function makeSlider(page, text, initial, callback)
+    local value = initial
+    local button
+    local function apply(nextValue)
+        value = math.clamp(tonumber(nextValue) or initial, 5, 100)
+        if button then button.Text = text .. ": " .. tostring(value) end
+        callback(value)
+    end
+    button = makeButton(page, text .. ": " .. tostring(value), function()
+        local nextValue = value + 5
+        if nextValue > 100 then nextValue = 5 end
+        apply(nextValue)
+    end)
+    table.insert(configControls, {
+        key = text,
+        kind = "slider",
+        get = function() return value end,
+        set = apply
+    })
+    callback(value)
+    return button
+end
+
+-- MOVEMENT
+local flying = false
+local flySpeed = 55
+local flyConnection
+local flyVelocity
+
+local function stopFly()
+    flying = false
+    if flyConnection then flyConnection:Disconnect() flyConnection = nil end
+    if flyVelocity then flyVelocity:Destroy() flyVelocity = nil end
+    if root then
+        local attachment = root:FindFirstChild("ArnurFlyAttachment")
+        if attachment then attachment:Destroy() end
+    end
+end
+
+local function startFly()
+    if flying or not root then return end
+    flying = true
+
+    local attachment = Instance.new("Attachment")
+    attachment.Name = "ArnurFlyAttachment"
+    attachment.Parent = root
+
+    flyVelocity = Instance.new("LinearVelocity")
+    flyVelocity.Attachment0 = attachment
+    flyVelocity.MaxForce = math.huge
+    flyVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
+    flyVelocity.VectorVelocity = Vector3.zero
+    flyVelocity.Parent = root
+
+    flyConnection = RunService.RenderStepped:Connect(function()
+        if not flying or not root then return end
+
+        local camera = workspace.CurrentCamera
+        local direction = Vector3.zero
+
+        if UIS:IsKeyDown(Enum.KeyCode.W) then direction += camera.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.S) then direction -= camera.CFrame.LookVector end
+        if UIS:IsKeyDown(Enum.KeyCode.A) then direction -= camera.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.D) then direction += camera.CFrame.RightVector end
+        if UIS:IsKeyDown(Enum.KeyCode.Space) then direction += Vector3.new(0, 1, 0) end
+        if UIS:IsKeyDown(Enum.KeyCode.LeftControl) then direction -= Vector3.new(0, 1, 0) end
+
+        flyVelocity.VectorVelocity = direction.Magnitude > 0
+            and direction.Unit * flySpeed or Vector3.zero
+    end)
+end
+
+local noclip = false
+local originalCollisions = {}
+
+local function setNoclip(enabled)
+    noclip = enabled
+    if not character then return end
+
+    if enabled then
+        for _, part in ipairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                originalCollisions[part] = part.CanCollide
+                part.CanCollide = false
+            end
+        end
+    else
+        for part, value in pairs(originalCollisions) do
+            if part and part.Parent then part.CanCollide = value end
+        end
+        table.clear(originalCollisions)
+    end
+end
+
+makeToggle(pages.Movement, "FLY", function(v)
+    if v then startFly() else stopFly() end
+end)
+
+makeSlider(pages.Movement, "FLY SPEED", 55, function(v)
+    flySpeed = v
+end)
+
+makeToggle(pages.Movement, "NOCLIP", setNoclip)
+
+-- WALL WALK
+local wallWalking = false
+local wallWalkConnection
+local wallAttachment
+local wallAlign
+local wallForce
+local wallRayParams = RaycastParams.new()
+wallRayParams.FilterType = Enum.RaycastFilterType.Exclude
+wallRayParams.IgnoreWater = true
+
+local WALL_CLIMB_SPEED = 24
+local WALL_SIDE_SPEED = 18
+local WALL_STICK_FORCE = 45
+
+local function stopWallWalk()
+    wallWalking = false
+    if wallWalkConnection then
+        wallWalkConnection:Disconnect()
+        wallWalkConnection = nil
+    end
+    if wallAlign then wallAlign:Destroy() wallAlign = nil end
+    if wallForce then wallForce:Destroy() wallForce = nil end
+    if wallAttachment then wallAttachment:Destroy() wallAttachment = nil end
+
+    if humanoid then
+        humanoid.AutoRotate = true
+        humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+    end
+end
+
+local function startWallWalk()
+    if wallWalking or not character or not root or not humanoid then return end
+    wallWalking = true
+    humanoid.AutoRotate = false
+    humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+
+    wallAttachment = Instance.new("Attachment")
+    wallAttachment.Name = "ArnurWallWalkAttachment"
+    wallAttachment.Parent = root
+
+    wallAlign = Instance.new("AlignOrientation")
+    wallAlign.Name = "ArnurWallWalkAlign"
+    wallAlign.Mode = Enum.OrientationAlignmentMode.OneAttachment
+    wallAlign.Attachment0 = wallAttachment
+    wallAlign.RigidityEnabled = false
+    wallAlign.Responsiveness = 35
+    wallAlign.MaxTorque = 1000000
+    wallAlign.Parent = root
+
+    wallForce = Instance.new("VectorForce")
+    wallForce.Name = "ArnurWallWalkForce"
+    wallForce.Attachment0 = wallAttachment
+    wallForce.RelativeTo = Enum.ActuatorRelativeTo.World
+    wallForce.ApplyAtCenterOfMass = true
+    wallForce.Parent = root
+
+    wallRayParams.FilterDescendantsInstances = {character}
+
+    wallWalkConnection = RunService.Heartbeat:Connect(function()
+        if not wallWalking or not root or not root.Parent or not humanoid or humanoid.Health <= 0 then
+            stopWallWalk()
+            return
+        end
+
+        wallRayParams.FilterDescendantsInstances = {character}
+
+        -- Detects walls around the character while ignoring floors and ceilings.
+        local directions = {
+            Vector3.new(1, 0, 0),
+            Vector3.new(-1, 0, 0),
+            Vector3.new(0, 0, 1),
+            Vector3.new(0, 0, -1)
+        }
+
+        local hit
+        local nearestDistance = math.huge
+        for _, direction in ipairs(directions) do
+            local result = workspace:Raycast(root.Position, direction * 4, wallRayParams)
+            if result and math.abs(result.Normal.Y) < 0.35 and result.Distance < nearestDistance then
+                hit = result
+                nearestDistance = result.Distance
+            end
+        end
+
+        if not hit then
+            wallForce.Force = Vector3.zero
+            return
+        end
+
+        local normal = hit.Normal.Unit
+
+        -- The character faces parallel to the wall, with the top pointing away from it.
+        local camera = workspace.CurrentCamera
+        local cameraLook = camera and camera.CFrame.LookVector or root.CFrame.LookVector
+        local forward = cameraLook - normal * cameraLook:Dot(normal)
+        if forward.Magnitude < 0.05 then
+            forward = Vector3.yAxis:Cross(normal)
+        end
+        forward = forward.Unit
+        wallAlign.CFrame = CFrame.lookAt(Vector3.zero, forward, normal)
+
+        -- Cancels gravity and keeps the character attached to the wall.
+        local mass = root.AssemblyMass
+        wallForce.Force =
+            Vector3.new(0, workspace.Gravity * mass, 0)
+            - normal * mass * WALL_STICK_FORCE
+
+        -- Controls: W/S move up and down; A/D move sideways along the wall.
+        -- Humanoid MoveDirection cannot move upward on a vertical wall.
+        local climb = 0
+        if UIS:IsKeyDown(Enum.KeyCode.W) or UIS:IsKeyDown(Enum.KeyCode.Up) then
+            climb += 1
+        end
+        if UIS:IsKeyDown(Enum.KeyCode.S) or UIS:IsKeyDown(Enum.KeyCode.Down) then
+            climb -= 1
+        end
+
+        local side = 0
+        if UIS:IsKeyDown(Enum.KeyCode.D) or UIS:IsKeyDown(Enum.KeyCode.Right) then
+            side += 1
+        end
+        if UIS:IsKeyDown(Enum.KeyCode.A) or UIS:IsKeyDown(Enum.KeyCode.Left) then
+            side -= 1
+        end
+
+        -- The lateral axis stays horizontal and parallel to the wall.
+        local lateral = Vector3.yAxis:Cross(normal)
+        if lateral.Magnitude < 0.05 then
+            lateral = root.CFrame.RightVector
+        end
+        lateral = lateral.Unit
+
+        local targetVelocity =
+            Vector3.yAxis * (climb * WALL_CLIMB_SPEED)
+            + lateral * (side * WALL_SIDE_SPEED)
+            - normal * 2
+
+        root.AssemblyLinearVelocity = targetVelocity
+    end)
+end
+
+makeToggle(pages.Movement, "WALL WALK", function(enabled)
+    if enabled then startWallWalk() else stopWallWalk() end
+end)
+
+makeSlider(pages.Movement, "WALK SPEED", 16, function(v)
+    if humanoid then humanoid.WalkSpeed = v end
+end)
+
+makeToggle(pages.Movement, "SUPER JUMP", function(v)
+    if humanoid then
+        humanoid.UseJumpPower = true
+        humanoid.JumpPower = v and 100 or 50
+    end
+end)
+
+-- SLIDE (press V while enabled)
+local slideEnabled = false
+local slideBusy = false
+local slideAttachment = nil
+local slideVelocity = nil
+local slideToken = 0
+
+local function stopSlide()
+    slideToken += 1
+    slideBusy = false
+    if slideVelocity then slideVelocity:Destroy() slideVelocity = nil end
+    if slideAttachment then slideAttachment:Destroy() slideAttachment = nil end
+end
+
+local function performSlide()
+    if not slideEnabled or slideBusy or not character or not humanoid or not root then return end
+    if humanoid.Health <= 0 or humanoid.FloorMaterial == Enum.Material.Air then return end
+
+    local direction = humanoid.MoveDirection
+    direction = Vector3.new(direction.X, 0, direction.Z)
+    if direction.Magnitude < 0.1 then
+        local camera = workspace.CurrentCamera
+        direction = camera and Vector3.new(camera.CFrame.LookVector.X, 0, camera.CFrame.LookVector.Z) or root.CFrame.LookVector
+    end
+    if direction.Magnitude < 0.1 then return end
+    direction = direction.Unit
+
+    slideBusy = true
+    slideToken += 1
+    local thisToken = slideToken
+
+    slideAttachment = Instance.new("Attachment")
+    slideAttachment.Name = "ArnurSlideAttachment"
+    slideAttachment.Parent = root
+
+    slideVelocity = Instance.new("LinearVelocity")
+    slideVelocity.Name = "ArnurSlideVelocity"
+    slideVelocity.Attachment0 = slideAttachment
+    slideVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
+    slideVelocity.MaxForce = root.AssemblyMass * 9000
+    slideVelocity.VectorVelocity = direction * 58 + Vector3.new(0, root.AssemblyLinearVelocity.Y, 0)
+    slideVelocity.Parent = root
+
+    task.delay(0.48, function()
+        if slideToken == thisToken then stopSlide() end
+    end)
+end
+
+makeToggle(pages.Movement, "SLIDE (PRESS V)", function(enabled)
+    slideEnabled = enabled
+    if not enabled then stopSlide() end
+end)
+gui.Destroying:Connect(function()
+    stopSlide()
+end)
+
+UIS.InputBegan:Connect(function(input, processed)
+    if processed or UIS:GetFocusedTextBox() then return end
+    if input.KeyCode == Enum.KeyCode.V then
+        performSlide()
+    end
+end)
+
+-- CHARACTER
+-- ORIGINAL C00LKIDD VISUAL (LOCAL)
+-- Appearance inspired by the classic avatar: red body with classic clothes removed.
+local c00lkiddEnabled = false
+local c00lkiddOriginalColors = {}
+local c00lkiddOriginalClothes = {}
+local c00lkiddOriginalAccessories = {}
+local c00lkiddChestGui = nil
+local c00lkiddFaceGui = nil
+local c00lkiddOriginalFaceDecals = {}
+
+local function addC00lkiddFace()
+    if c00lkiddFaceGui then
+        c00lkiddFaceGui:Destroy()
+        c00lkiddFaceGui = nil
+    end
+
+    local head = character:FindFirstChild("Head")
+    if not head then return end
+
+    local surface = Instance.new("SurfaceGui")
+    surface.Name = "C00LKIDDClassicFace"
+    surface.Face = Enum.NormalId.Front
+    surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+    surface.PixelsPerStud = 100
+    surface.LightInfluence = 0
+    surface.Parent = head
+
+    local function eye(x)
+        local dot = Instance.new("Frame")
+        dot.BorderSizePixel = 0
+        dot.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        dot.Size = UDim2.fromScale(0.075, 0.12)
+        dot.Position = UDim2.fromScale(x, 0.29)
+        dot.Parent = surface
+    end
+
+    eye(0.31)
+    eye(0.61)
+
+    local smile = Instance.new("TextLabel")
+    smile.BackgroundTransparency = 1
+    smile.Size = UDim2.fromScale(0.62, 0.40)
+    smile.Position = UDim2.fromScale(0.19, 0.43)
+    smile.Text = "⌣"
+    smile.TextColor3 = Color3.fromRGB(0, 0, 0)
+    smile.TextStrokeTransparency = 1
+    smile.Font = Enum.Font.Gotham
+    smile.TextScaled = true
+    smile.Parent = surface
+
+    c00lkiddFaceGui = surface
+end
+
+local function addC00lkiddChestText()
+    if c00lkiddChestGui then
+        c00lkiddChestGui:Destroy()
+        c00lkiddChestGui = nil
+    end
+
+    local torso = character:FindFirstChild("Torso") or character:FindFirstChild("UpperTorso")
+    if not torso then return end
+
+    local surface = Instance.new("SurfaceGui")
+    surface.Name = "C00LKIDDChestText"
+    surface.Face = Enum.NormalId.Front
+    surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+    surface.PixelsPerStud = 70
+    surface.LightInfluence = 0
+    surface.Parent = torso
+
+    local label = Instance.new("TextLabel")
+    label.Name = "TeamText"
+    label.Size = UDim2.fromScale(1, 1)
+    label.BackgroundTransparency = 1
+    label.Text = "team c00lkidd\njoin today!"
+    label.TextColor3 = Color3.fromRGB(0, 0, 0)
+    label.TextStrokeTransparency = 1
+    label.Font = Enum.Font.Arial
+    label.TextScaled = true
+    label.TextWrapped = true
+    label.Parent = surface
+
+    c00lkiddChestGui = surface
+end
+
+local function setC00lkidd(state)
+    c00lkiddEnabled = state
+    if not character then return end
+
+    if state then
+        table.clear(c00lkiddOriginalColors)
+        table.clear(c00lkiddOriginalClothes)
+        table.clear(c00lkiddOriginalAccessories)
+        table.clear(c00lkiddOriginalFaceDecals)
+
+        local red = Color3.fromRGB(255, 0, 0)
+
+        for _, item in ipairs(character:GetDescendants()) do
+            if item:IsA("BasePart") and item.Name ~= "HumanoidRootPart" then
+                c00lkiddOriginalColors[item] = item.Color
+                item.Color = red
+            elseif item:IsA("Shirt") or item:IsA("Pants") or item:IsA("ShirtGraphic") then
+                if item:IsA("Shirt") then
+                    c00lkiddOriginalClothes[item] = {kind = "Shirt", value = item.ShirtTemplate}
+                    item.ShirtTemplate = ""
+                elseif item:IsA("Pants") then
+                    c00lkiddOriginalClothes[item] = {kind = "Pants", value = item.PantsTemplate}
+                    item.PantsTemplate = ""
+                else
+                    c00lkiddOriginalClothes[item] = {kind = "ShirtGraphic", value = item.Graphic}
+                    item.Graphic = ""
+                end
+            elseif item:IsA("Decal") and item.Parent and item.Parent.Name == "Head" then
+                c00lkiddOriginalFaceDecals[item] = item.Transparency
+                item.Transparency = 1
+            elseif item:IsA("Accessory") then
+                local handle = item:FindFirstChild("Handle")
+                if handle and handle:IsA("BasePart") then
+                    c00lkiddOriginalAccessories[handle] = handle.LocalTransparencyModifier
+                    handle.LocalTransparencyModifier = 1
+                end
+            end
+        end
+        addC00lkiddChestText()
+        addC00lkiddFace()
+    else
+        if c00lkiddChestGui then
+            c00lkiddChestGui:Destroy()
+            c00lkiddChestGui = nil
+        end
+        if c00lkiddFaceGui then
+            c00lkiddFaceGui:Destroy()
+            c00lkiddFaceGui = nil
+        end
+        for decal, oldTransparency in pairs(c00lkiddOriginalFaceDecals) do
+            if decal and decal.Parent then decal.Transparency = oldTransparency end
+        end
+        for part, oldColor in pairs(c00lkiddOriginalColors) do
+            if part and part.Parent then part.Color = oldColor end
+        end
+        for item, data in pairs(c00lkiddOriginalClothes) do
+            if item and item.Parent then
+                if data.kind == "Shirt" then
+                    item.ShirtTemplate = data.value
+                elseif data.kind == "Pants" then
+                    item.PantsTemplate = data.value
+                elseif data.kind == "ShirtGraphic" then
+                    item.Graphic = data.value
+                end
+            end
+        end
+        for handle, oldTransparency in pairs(c00lkiddOriginalAccessories) do
+            if handle and handle.Parent then
+                handle.LocalTransparencyModifier = oldTransparency
+            end
+        end
+        table.clear(c00lkiddOriginalColors)
+        table.clear(c00lkiddOriginalClothes)
+        table.clear(c00lkiddOriginalAccessories)
+        table.clear(c00lkiddOriginalFaceDecals)
+    end
+end
+
+
+local hiddenHead = false
+local headParts = {}
+
+makeToggle(pages.Avatar, "HEADLESS VISUAL", function(v)
+    if not character then return end
+    local head = character:FindFirstChild("Head")
+    if not head then return end
+
+    if v then
+        headParts = {}
+        for _, item in ipairs(head:GetDescendants()) do
+            if item:IsA("Decal") or item:IsA("Texture") then
+                headParts[item] = item.Transparency
+                item.Transparency = 1
+            end
+        end
+        headParts[head] = head.Transparency
+        head.Transparency = 1
+    else
+        for item, transparency in pairs(headParts) do
+            if item and item.Parent then item.Transparency = transparency end
+        end
+        headParts = {}
+    end
+end)
+
+-- INVISIBILITY LOCAL
+-- This option hides the character only on this player’s screen.
+local invisible = false
+local invisibleParts = {}
+local invisibleDecals = {}
+local invisibleDescendantConnection
+
+local function applyInvisibilityToObject(item)
+    if item:IsA("BasePart") then
+        if invisibleParts[item] == nil then
+            invisibleParts[item] = item.LocalTransparencyModifier
+        end
+        item.LocalTransparencyModifier = 1
+    elseif item:IsA("Decal") or item:IsA("Texture") then
+        if invisibleDecals[item] == nil then
+            invisibleDecals[item] = item.Transparency
+        end
+        item.Transparency = 1
+    end
+end
+
+local function setInvisible(state)
+    invisible = state
+
+    if invisibleDescendantConnection then
+        invisibleDescendantConnection:Disconnect()
+        invisibleDescendantConnection = nil
+    end
+
+    if not character then return end
+
+    if state then
+        table.clear(invisibleParts)
+        table.clear(invisibleDecals)
+
+        for _, item in ipairs(character:GetDescendants()) do
+            applyInvisibilityToObject(item)
+        end
+
+        invisibleDescendantConnection = character.DescendantAdded:Connect(function(item)
+            if invisible then
+                applyInvisibilityToObject(item)
+            end
+        end)
+    else
+        for item, oldValue in pairs(invisibleParts) do
+            if item and item.Parent then
+                item.LocalTransparencyModifier = oldValue
+            end
+        end
+        for item, oldValue in pairs(invisibleDecals) do
+            if item and item.Parent then
+                item.Transparency = oldValue
+            end
+        end
+        table.clear(invisibleParts)
+        table.clear(invisibleDecals)
+    end
+end
+
+makeToggle(pages.Avatar, "INVISIBILITY", function(v)
+    setInvisible(v)
+end)
+
+local legTransparency = {}
+
+local function setLegsHidden(side, hidden)
+    if not character then return end
+    local names = side == "Left"
+        and {"Left Leg", "LeftUpperLeg", "LeftLowerLeg", "LeftFoot"}
+        or {"Right Leg", "RightUpperLeg", "RightLowerLeg", "RightFoot"}
+
+    for _, name in ipairs(names) do
+        local part = character:FindFirstChild(name)
+        if part and part:IsA("BasePart") then
+            if hidden then
+                legTransparency[part] = part.Transparency
+                part.Transparency = 1
+            elseif legTransparency[part] ~= nil then
+                part.Transparency = legTransparency[part]
+                legTransparency[part] = nil
+            end
+        end
+    end
+end
+
+makeToggle(pages.Avatar, "HIDE LEFT LEG", function(v)
+    setLegsHidden("Left", v)
+end)
+
+makeToggle(pages.Avatar, "HIDE RIGHT LEG", function(v)
+    setLegsHidden("Right", v)
+end)
+
+
+-- CHARACTER TRAIL
+local trailEnabled = false
+local trailColorIndex = 1
+local trailPresetIndex = 1
+local trailObjects = {}
+local trailPresets = {
+    {name = "CLASSIC", lifetime = 0.65, width = 0.85, emission = 0.8},
+    {name = "NEON", lifetime = 0.9, width = 1.25, emission = 1},
+    {name = "SOFT", lifetime = 1.15, width = 0.65, emission = 0.35},
+    {name = "ENERGY", lifetime = 0.45, width = 1.1, emission = 1}
+}
+local trailColors = {
+    {name = "RED", color = Color3.fromRGB(255, 55, 55)},
+    {name = "BLUE", color = Color3.fromRGB(55, 140, 255)},
+    {name = "GREEN", color = Color3.fromRGB(70, 230, 120)},
+    {name = "PURPLE", color = Color3.fromRGB(180, 90, 255)},
+    {name = "YELLOW", color = Color3.fromRGB(255, 220, 55)},
+    {name = "WHITE", color = Color3.fromRGB(255, 255, 255)},
+    {name = "CYAN", color = Color3.fromRGB(50, 235, 235)},
+    {name = "PINK", color = Color3.fromRGB(255, 100, 190)}
+}
+
+local function removeCharacterTrail()
+    for _, object in ipairs(trailObjects) do
+        if object and object.Parent then object:Destroy() end
+    end
+    table.clear(trailObjects)
+end
+
+local function createCharacterTrail()
+    removeCharacterTrail()
+    if not trailEnabled then return end
+    if not character or not root or not root.Parent then
+        if not updateCharacter() then return end
+    end
+
+    local color = trailColors[trailColorIndex].color
+    local attachmentTop = Instance.new("Attachment")
+    attachmentTop.Name = "ArnursTrailTop"
+    attachmentTop.Position = Vector3.new(0, 0.65, 1.05)
+    attachmentTop.Parent = root
+
+    local attachmentBottom = Instance.new("Attachment")
+    attachmentBottom.Name = "ArnursTrailBottom"
+    attachmentBottom.Position = Vector3.new(0, -0.65, 1.05)
+    attachmentBottom.Parent = root
+
+    local trail = Instance.new("Trail")
+    trail.Name = "ArnursCharacterTrail"
+    trail.Attachment0 = attachmentTop
+    trail.Attachment1 = attachmentBottom
+    trail.Color = ColorSequence.new(color)
+    local preset = trailPresets[trailPresetIndex]
+    trail.Lifetime = preset.lifetime
+    trail.MinLength = 0.05
+    trail.FaceCamera = true
+    trail.LightEmission = preset.emission
+    trail.WidthScale = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, preset.width),
+        NumberSequenceKeypoint.new(1, 0)
+    })
+    trail.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.12),
+        NumberSequenceKeypoint.new(1, 1)
+    })
+    trail.Parent = root
+
+    table.insert(trailObjects, attachmentTop)
+    table.insert(trailObjects, attachmentBottom)
+    table.insert(trailObjects, trail)
+end
+
+makeToggle(pages.Avatar, "CHARACTER TRAIL", function(v)
+    trailEnabled = v
+    if v then
+        local ok, err = pcall(createCharacterTrail)
+        if not ok then warn("[ARNUR'S HUB] Character Trail error: " .. tostring(err)) end
+    else
+        removeCharacterTrail()
+    end
+end)
+
+local trailColorButton = makeButton(pages.Avatar, "TRAIL COLOR: RED", function(button)
+    trailColorIndex = trailColorIndex % #trailColors + 1
+    local selected = trailColors[trailColorIndex]
+    button.Text = "TRAIL COLOR: " .. selected.name
+    button.TextColor3 = selected.color
+    if trailEnabled then
+        local ok, err = pcall(createCharacterTrail)
+        if not ok then warn("[ARNUR'S HUB] Character Trail error: " .. tostring(err)) end
+    end
+end)
+trailColorButton.TextColor3 = trailColors[trailColorIndex].color
+
+local trailPresetButton = makeButton(pages.Avatar, "TRAIL PRESET: CLASSIC", function(button)
+    trailPresetIndex = trailPresetIndex % #trailPresets + 1
+    button.Text = "TRAIL PRESET: " .. trailPresets[trailPresetIndex].name
+    if trailEnabled then
+        local ok, err = pcall(createCharacterTrail)
+        if not ok then warn("[ARNUR'S HUB] Character Trail error: " .. tostring(err)) end
+    end
+end)
+
+-- BODY GLOW
+local bodyGlowEnabled = false
+local bodyGlowColorIndex = 1
+local bodyGlowObjects = {}
+local bodyGlowColors = {
+    {name = "BLUE", color = Color3.fromRGB(55, 145, 255)},
+    {name = "RED", color = Color3.fromRGB(255, 65, 65)},
+    {name = "PURPLE", color = Color3.fromRGB(180, 85, 255)},
+    {name = "GREEN", color = Color3.fromRGB(70, 255, 135)},
+    {name = "CYAN", color = Color3.fromRGB(55, 240, 240)},
+    {name = "PINK", color = Color3.fromRGB(255, 100, 195)}
+}
+
+local function removeBodyGlow()
+    for _, object in ipairs(bodyGlowObjects) do
+        if object and object.Parent then object:Destroy() end
+    end
+    table.clear(bodyGlowObjects)
+end
+
+local function createBodyGlow()
+    removeBodyGlow()
+    if not bodyGlowEnabled then return end
+    if not character or not character.Parent then
+        if not updateCharacter() then return end
+    end
+
+    local color = bodyGlowColors[bodyGlowColorIndex].color
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "ArnursBodyGlow"
+    highlight.Adornee = character
+    highlight.FillColor = color
+    highlight.OutlineColor = color:Lerp(Color3.new(1, 1, 1), 0.35)
+    highlight.FillTransparency = 0.78
+    highlight.OutlineTransparency = 0.08
+    highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+    highlight.Parent = character
+    table.insert(bodyGlowObjects, highlight)
+end
+
+makeToggle(pages.Avatar, "BODY GLOW", function(enabled)
+    bodyGlowEnabled = enabled
+    local ok, err = pcall(function()
+        if enabled then createBodyGlow() else removeBodyGlow() end
+    end)
+    if not ok then warn("[ARNUR'S HUB] Body Glow error: " .. tostring(err)) end
+end)
+
+local bodyGlowColorButton = makeButton(pages.Avatar, "BODY GLOW COLOR: BLUE", function(button)
+    bodyGlowColorIndex = bodyGlowColorIndex % #bodyGlowColors + 1
+    local selected = bodyGlowColors[bodyGlowColorIndex]
+    button.Text = "BODY GLOW COLOR: " .. selected.name
+    button.TextColor3 = selected.color
+    if bodyGlowEnabled then
+        local ok, err = pcall(createBodyGlow)
+        if not ok then warn("[ARNUR'S HUB] Body Glow error: " .. tostring(err)) end
+    end
+end)
+bodyGlowColorButton.TextColor3 = bodyGlowColors[bodyGlowColorIndex].color
+
+-- BLUE CHARACTER AURA
+local blueAuraEnabled = false
+local blueAuraObjects = {}
+
+local function removeBlueAura()
+    for _, object in ipairs(blueAuraObjects) do
+        if object and object.Parent then object:Destroy() end
+    end
+    table.clear(blueAuraObjects)
+end
+
+local function createBlueAura()
+    removeBlueAura()
+    if not blueAuraEnabled then return end
+    if not character or not character.Parent or not root or not root.Parent then
+        if not updateCharacter() then return end
+    end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "ArnursBlueAura"
+    highlight.Adornee = character
+    highlight.FillColor = Color3.fromRGB(35, 125, 255)
+    highlight.OutlineColor = Color3.fromRGB(115, 195, 255)
+    highlight.FillTransparency = 0.68
+    highlight.OutlineTransparency = 0.12
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Parent = character
+
+    local light = Instance.new("PointLight")
+    light.Name = "ArnursBlueAuraLight"
+    light.Color = Color3.fromRGB(45, 145, 255)
+    light.Brightness = 1.1
+    light.Range = 11
+    light.Shadows = false
+    light.Parent = root
+
+    table.insert(blueAuraObjects, highlight)
+    table.insert(blueAuraObjects, light)
+end
+
+makeToggle(pages.Avatar, "BLUE AURA", function(enabled)
+    blueAuraEnabled = enabled
+    if enabled then createBlueAura() else removeBlueAura() end
+end)
+
+-- CHARACTER SPIN
+local spinning = false
+local spinSpeed = 20
+local spinConnection
+
+local function stopSpin()
+    spinning = false
+    if spinConnection then spinConnection:Disconnect() spinConnection = nil end
+    if humanoid then humanoid.AutoRotate = true end
+end
+
+local function startSpin()
+    if spinning or not root then return end
+    spinning = true
+    if humanoid then humanoid.AutoRotate = false end
+
+    spinConnection = RunService.Heartbeat:Connect(function(dt)
+        if spinning and root then
+            root.CFrame = root.CFrame * CFrame.Angles(0, math.rad(spinSpeed * dt), 0)
+        end
+    end)
+end
+
+makeToggle(pages.Tools, "SPIN FAST", function(v)
+    if v then startSpin() else stopSpin() end
+end)
+
+makeSlider(pages.Tools, "SPIN SPEED", 20, function(v)
+    spinSpeed = v
+end)
+
+makeToggle(pages.Tools, "SPIN FAST EXTREME", function(v)
+    spinSpeed = v and 100 or 20
+end)
+
+
+-- INFINITE JUMP
+local infiniteJumpEnabled = false
+local infiniteJumpConnection
+
+local function setInfiniteJump(enabled)
+    infiniteJumpEnabled = enabled
+
+    if infiniteJumpConnection then
+        infiniteJumpConnection:Disconnect()
+        infiniteJumpConnection = nil
+    end
+
+    if not enabled then return end
+
+    infiniteJumpConnection = UIS.JumpRequest:Connect(function()
+        if not infiniteJumpEnabled then return end
+        if not humanoid or humanoid.Health <= 0 then
+            if not updateCharacter() then return end
+        end
+        if humanoid and humanoid.Health > 0 then
+            humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end)
+end
+
+makeToggle(pages.Tools, "INFINITE JUMP", setInfiniteJump)
+
+-- FREECAM (local free camera; does not change the character position)
+local freecamEnabled = false
+local freecamConnection
+local freecamPosition
+local freecamYaw = 0
+local freecamPitch = 0
+local freecamSpeed = 45
+local freecamOldType
+local freecamOldSubject
+local freecamOldCFrame
+local freecamOldMouseBehavior
+local freecamOldMouseIcon
+local freecamControls
+local freecamOldWalkSpeed
+local freecamOldJumpPower
+local freecamOldJumpHeight
+local freecamKeys = {}
+
+local function stopFreecam()
+    -- Always run cleanup, even if the toggle state was changed elsewhere.
+    freecamEnabled = false
+    RunService:UnbindFromRenderStep("ArnursHubFreecam")
+    freecamConnection = nil
+
+    local camera = workspace.CurrentCamera
+    local currentCharacter = player.Character
+    local currentHumanoid = currentCharacter and currentCharacter:FindFirstChildOfClass("Humanoid")
+    if currentHumanoid then humanoid = currentHumanoid end
+
+    if camera then
+        camera.CameraType = Enum.CameraType.Custom
+        if currentHumanoid then
+            camera.CameraSubject = currentHumanoid
+        elseif freecamOldSubject and freecamOldSubject.Parent then
+            camera.CameraSubject = freecamOldSubject
+        end
+        if freecamOldCFrame then camera.CFrame = freecamOldCFrame end
+    end
+
+    -- Always return the pointer to a visible, clickable state.
+    UIS.MouseBehavior = Enum.MouseBehavior.Default
+    UIS.MouseIconEnabled = true
+
+    -- Restore character movement, with safe defaults if the saved values are missing.
+    if currentHumanoid then
+        currentHumanoid.WalkSpeed = freecamOldWalkSpeed or 16
+        if currentHumanoid.UseJumpPower then
+            currentHumanoid.JumpPower = freecamOldJumpPower or 50
+        else
+            currentHumanoid.JumpHeight = freecamOldJumpHeight or 7.2
+        end
+        currentHumanoid:Move(Vector3.zero, true)
+    end
+
+    -- Re-enable PlayerModule controls even if the original reference was lost.
+    pcall(function()
+        if freecamControls then freecamControls:Enable() end
+        local scripts = player:FindFirstChild("PlayerScripts")
+        local moduleScript = scripts and scripts:FindFirstChild("PlayerModule")
+        if moduleScript then
+            local module = require(moduleScript)
+            local controls = module:GetControls()
+            if controls then controls:Enable() end
+        end
+    end)
+    freecamControls = nil
+    table.clear(freecamKeys)
+end
+
+local function startFreecam()
+    if freecamEnabled then return end
+    local camera = workspace.CurrentCamera
+    if not camera then return end
+    freecamEnabled = true
+    freecamOldType = camera.CameraType
+    freecamOldSubject = camera.CameraSubject
+    freecamOldCFrame = camera.CFrame
+    freecamOldMouseBehavior = UIS.MouseBehavior
+    freecamOldMouseIcon = UIS.MouseIconEnabled
+
+    -- Freeze character movement while the camera moves independently.
+    if humanoid and humanoid.Parent then
+        freecamOldWalkSpeed = humanoid.WalkSpeed
+        freecamOldJumpPower = humanoid.JumpPower
+        freecamOldJumpHeight = humanoid.JumpHeight
+        humanoid:Move(Vector3.zero, true)
+        humanoid.WalkSpeed = 0
+        humanoid.JumpPower = 0
+        humanoid.JumpHeight = 0
+    end
+    pcall(function()
+        local playerScripts = player:FindFirstChild("PlayerScripts")
+        local playerModule = playerScripts and require(playerScripts:WaitForChild("PlayerModule"))
+        freecamControls = playerModule and playerModule:GetControls()
+        if freecamControls then freecamControls:Disable() end
+    end)
+
+    freecamPosition = camera.CFrame.Position
+    local look = camera.CFrame.LookVector
+    freecamYaw = math.atan2(-look.X, -look.Z)
+    freecamPitch = math.asin(math.clamp(look.Y, -1, 1))
+    camera.CameraType = Enum.CameraType.Scriptable
+    -- Keep the pointer visible and free so the hub can still be clicked.
+    UIS.MouseBehavior = Enum.MouseBehavior.Default
+    UIS.MouseIconEnabled = true
+
+    freecamConnection = RunService:BindToRenderStep("ArnursHubFreecam", Enum.RenderPriority.Camera.Value + 1, function(dt)
+        if not freecamEnabled then return end
+        local currentCamera = workspace.CurrentCamera
+        if not currentCamera then stopFreecam() return end
+        local delta = UIS:GetMouseDelta()
+        freecamYaw = freecamYaw - delta.X * 0.0025
+        freecamPitch = math.clamp(freecamPitch - delta.Y * 0.0025, -1.5, 1.5)
+
+        -- Arrow keys rotate the free camera while it is active.
+        local turnSpeed = 1.8 * dt
+        if freecamKeys.Left then freecamYaw += turnSpeed end
+        if freecamKeys.Right then freecamYaw -= turnSpeed end
+        if freecamKeys.Up then freecamPitch = math.clamp(freecamPitch + turnSpeed, -1.5, 1.5) end
+        if freecamKeys.Down then freecamPitch = math.clamp(freecamPitch - turnSpeed, -1.5, 1.5) end
+
+        local rotation = CFrame.fromOrientation(freecamPitch, freecamYaw, 0)
+        local move = Vector3.zero
+        if freecamKeys.W then move += Vector3.new(0, 0, -1) end
+        if freecamKeys.S then move += Vector3.new(0, 0, 1) end
+        if freecamKeys.A then move += Vector3.new(-1, 0, 0) end
+        if freecamKeys.D then move += Vector3.new(1, 0, 0) end
+        if freecamKeys.E then move += Vector3.new(0, 1, 0) end
+        if freecamKeys.Q then move += Vector3.new(0, -1, 0) end
+        local speed = freecamKeys.LeftShift and freecamSpeed * 2 or freecamSpeed
+        if move.Magnitude > 0 then
+            freecamPosition += rotation:VectorToWorldSpace(move.Unit) * speed * dt
+        end
+        currentCamera.CFrame = CFrame.new(freecamPosition) * rotation
+    end)
+end
+
+UIS.InputBegan:Connect(function(input, processed)
+    if freecamEnabled then
+        if input.KeyCode == Enum.KeyCode.End then
+            stopFreecam()
+            return
+        end
+        local key = input.KeyCode.Name
+        if key == "W" or key == "A" or key == "S" or key == "D" or key == "Q" or key == "E" or key == "LeftShift"
+            or key == "Left" or key == "Right" or key == "Up" or key == "Down" then
+            freecamKeys[key] = true
+        end
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if freecamEnabled then
+        freecamKeys[input.KeyCode.Name] = nil
+    end
+end)
+
+makeToggle(pages.Tools, "FREECAM", function(enabled)
+    if enabled then startFreecam() else stopFreecam() end
+end)
+
+-- PLAYER ESP (local visualization; visible through walls)
+local espEnabled = false
+local espObjects = {}
+
+local function removeESP(target)
+    local objects = espObjects[target]
+    if objects then
+        if objects.highlight then objects.highlight:Destroy() end
+        if objects.billboard then objects.billboard:Destroy() end
+        espObjects[target] = nil
+    end
+end
+
+local function addESP(target)
+    if not espEnabled or target == player then return end
+    removeESP(target)
+
+    local targetCharacter = target.Character
+    if not targetCharacter then return end
+    local targetRoot = targetCharacter:FindFirstChild("HumanoidRootPart")
+    local targetHead = targetCharacter:FindFirstChild("Head")
+    if not targetRoot then return end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "ArnurPlayerESP"
+    highlight.Adornee = targetCharacter
+    highlight.FillColor = Color3.fromRGB(255, 70, 70)
+    highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+    highlight.FillTransparency = 0.72
+    highlight.OutlineTransparency = 0.1
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Parent = targetCharacter
+
+    local billboard
+    if targetHead then
+        billboard = Instance.new("BillboardGui")
+        billboard.Name = "ArnurESPName"
+        billboard.Adornee = targetHead
+        billboard.Size = UDim2.fromOffset(180, 30)
+        billboard.StudsOffset = Vector3.new(0, 2.4, 0)
+        billboard.AlwaysOnTop = true
+        billboard.MaxDistance = 500
+        billboard.Parent = targetCharacter
+
+        local label = Instance.new("TextLabel")
+        label.Size = UDim2.fromScale(1, 1)
+        label.BackgroundTransparency = 1
+        label.Text = target.DisplayName
+        label.TextColor3 = Color3.fromRGB(255, 255, 255)
+        label.TextStrokeTransparency = 0.25
+        label.Font = Enum.Font.GothamBold
+        label.TextSize = 13
+        label.Parent = billboard
+    end
+
+    espObjects[target] = {highlight = highlight, billboard = billboard}
+end
+
+local function setESP(enabled)
+    espEnabled = enabled
+    if enabled then
+        for _, target in ipairs(Players:GetPlayers()) do
+            addESP(target)
+        end
+    else
+        for target in pairs(espObjects) do
+            removeESP(target)
+        end
+    end
+end
+
+Players.PlayerAdded:Connect(function(target)
+    target.CharacterAdded:Connect(function()
+        if espEnabled then
+            task.wait(0.5)
+            addESP(target)
+        end
+    end)
+end)
+
+Players.PlayerRemoving:Connect(function(target)
+    removeESP(target)
+end)
+
+for _, target in ipairs(Players:GetPlayers()) do
+    if target ~= player then
+        target.CharacterAdded:Connect(function()
+            if espEnabled then
+                task.wait(0.5)
+                addESP(target)
+            end
+        end)
+    end
+end
+
+makeToggle(pages.Tools, "ESP PLAYERS", setESP)
+
+-- LINE ESP (for testing in your own Roblox Studio game)
+local lineESPEnabled = false
+local lineESPConnection = nil
+local lineESPObjects = {}
+local lineESPGui = Instance.new("ScreenGui")
+lineESPGui.Name = "ArnurLineESP"
+lineESPGui.ResetOnSpawn = false
+lineESPGui.IgnoreGuiInset = true
+lineESPGui.DisplayOrder = 20
+lineESPGui.Enabled = false
+lineESPGui.Parent = playerGui
+
+local function removeLine(target)
+    local line = lineESPObjects[target]
+    if line then
+        line:Destroy()
+        lineESPObjects[target] = nil
+    end
+end
+
+local function getLine(target)
+    if target == player then return nil end
+    if lineESPObjects[target] and lineESPObjects[target].Parent then
+        return lineESPObjects[target]
+    end
+
+    local line = Instance.new("Frame")
+    line.Name = "LineESP_" .. target.UserId
+    line.AnchorPoint = Vector2.new(0.5, 0.5)
+    line.BorderSizePixel = 0
+    line.BackgroundColor3 = Color3.fromRGB(255, 70, 70)
+    line.BackgroundTransparency = 0.05
+    line.Size = UDim2.fromOffset(2, 0)
+    line.Visible = false
+    line.Parent = lineESPGui
+
+    local corner = Instance.new("UICorner")
+    corner.CornerRadius = UDim.new(1, 0)
+    corner.Parent = line
+
+    lineESPObjects[target] = line
+    return line
+end
+
+local function stopLineESP()
+    lineESPEnabled = false
+    if lineESPConnection then
+        lineESPConnection:Disconnect()
+        lineESPConnection = nil
+    end
+    lineESPGui.Enabled = false
+    for target in pairs(lineESPObjects) do
+        removeLine(target)
+    end
+end
+
+local function setLineESP(enabled)
+    -- This feature is restricted to Roblox Studio for testing in your own project.
+    if enabled and not RunService:IsStudio() then
+        lineESPEnabled = false
+        warn("[ARNUR'S HUB] LINE ESP is only available in Roblox Studio testing.")
+        return
+    end
+
+    lineESPEnabled = enabled
+    lineESPGui.Enabled = enabled
+    if not enabled then
+        stopLineESP()
+        return
+    end
+
+    if lineESPConnection then lineESPConnection:Disconnect() end
+    lineESPConnection = RunService.RenderStepped:Connect(function()
+        local camera = workspace.CurrentCamera
+        if not camera then return end
+
+        local viewport = camera.ViewportSize
+        local origin = Vector2.new(viewport.X * 0.5, viewport.Y - 8)
+
+        for _, target in ipairs(Players:GetPlayers()) do
+            if target ~= player then
+                local targetCharacter = target.Character
+                local targetRoot = targetCharacter and targetCharacter:FindFirstChild("HumanoidRootPart")
+                local line = getLine(target)
+
+                if targetRoot and line then
+                    local screenPoint, onScreen = camera:WorldToViewportPoint(targetRoot.Position)
+                    if onScreen and screenPoint.Z > 0 then
+                        local finish = Vector2.new(screenPoint.X, screenPoint.Y)
+                        local delta = finish - origin
+                        line.Position = UDim2.fromOffset((origin.X + finish.X) * 0.5, (origin.Y + finish.Y) * 0.5)
+                        line.Size = UDim2.fromOffset(2, delta.Magnitude)
+                        line.Rotation = math.deg(math.atan2(delta.Y, delta.X)) - 90
+                        line.Visible = true
+                    else
+                        line.Visible = false
+                    end
+                elseif line then
+                    line.Visible = false
+                end
+            end
+        end
+    end)
+end
+
+makeToggle(pages.Tools, "LINE ESP (STUDIO)", setLineESP)
+
+-- FPS DISPLAY
+local fpsEnabled = false
+local fpsConnection = nil
+local fpsLabel = Instance.new("TextLabel")
+fpsLabel.Name = "ArnurFPSDisplay"
+fpsLabel.Size = UDim2.fromOffset(120, 32)
+fpsLabel.Position = UDim2.new(1, -132, 0, 12)
+fpsLabel.BackgroundColor3 = BLACK
+fpsLabel.BackgroundTransparency = 0.15
+fpsLabel.BorderSizePixel = 0
+fpsLabel.Text = "FPS: --"
+fpsLabel.TextColor3 = WHITE
+fpsLabel.TextSize = 16
+fpsLabel.Font = Enum.Font.GothamBold
+fpsLabel.Visible = false
+fpsLabel.Parent = gui
+
+local fpsCorner = Instance.new("UICorner")
+fpsCorner.CornerRadius = UDim.new(0, 8)
+fpsCorner.Parent = fpsLabel
+
+local fpsStroke = Instance.new("UIStroke")
+fpsStroke.Color = Color3.fromRGB(75, 75, 75)
+fpsStroke.Thickness = 1
+fpsStroke.Parent = fpsLabel
+
+local function setFPSDisplay(enabled)
+    fpsEnabled = enabled
+    fpsLabel.Visible = enabled
+
+    if fpsConnection then
+        fpsConnection:Disconnect()
+        fpsConnection = nil
+    end
+
+    if not enabled then
+        fpsLabel.Text = "FPS: --"
+        return
+    end
+
+    local frames = 0
+    local elapsed = 0
+
+    fpsConnection = RunService.RenderStepped:Connect(function(dt)
+        frames += 1
+        elapsed += dt
+
+        if elapsed >= 0.5 then
+            local fps = math.floor(frames / elapsed + 0.5)
+            fpsLabel.Text = "FPS: " .. tostring(fps)
+            frames = 0
+            elapsed = 0
+        end
+    end)
+end
+
+makeToggle(pages["ANOTHER SCRIPTS"], "FPS DISPLAY", function(v)
+    setFPSDisplay(v)
+end)
+
+
+-- PING DISPLAY
+local Stats = game:GetService("Stats")
+local pingConnection = nil
+local pingLabel = Instance.new("TextLabel")
+pingLabel.Name = "ArnurPingDisplay"
+pingLabel.Size = UDim2.fromOffset(120, 32)
+pingLabel.Position = UDim2.new(1, -132, 0, 50)
+pingLabel.BackgroundColor3 = BLACK
+pingLabel.BackgroundTransparency = 0.15
+pingLabel.BorderSizePixel = 0
+pingLabel.Text = "PING: --"
+pingLabel.TextColor3 = WHITE
+pingLabel.TextSize = 16
+pingLabel.Font = Enum.Font.GothamBold
+pingLabel.Visible = false
+pingLabel.Parent = gui
+
+local pingCorner = Instance.new("UICorner")
+pingCorner.CornerRadius = UDim.new(0, 8)
+pingCorner.Parent = pingLabel
+
+local pingStroke = Instance.new("UIStroke")
+pingStroke.Color = Color3.fromRGB(75, 75, 75)
+pingStroke.Thickness = 1
+pingStroke.Parent = pingLabel
+
+local function readPing()
+    local ok, value = pcall(function()
+        local network = Stats:FindFirstChild("Network")
+        local serverStats = network and network:FindFirstChild("ServerStatsItem")
+        local dataPing = serverStats and serverStats:FindFirstChild("Data Ping")
+        if not dataPing then return nil end
+        return dataPing:GetValueString()
+    end)
+    if ok and value then
+        return tostring(value)
+    end
+    return nil
+end
+
+local function setPingDisplay(enabled)
+    pingLabel.Visible = enabled
+    if pingConnection then
+        pingConnection:Disconnect()
+        pingConnection = nil
+    end
+    if not enabled then
+        pingLabel.Text = "PING: --"
+        return
+    end
+    local elapsed = 0
+    pingConnection = RunService.Heartbeat:Connect(function(dt)
+        elapsed += dt
+        if elapsed >= 1 then
+            local value = readPing()
+            pingLabel.Text = value and ("PING: " .. value) or "PING: N/A"
+            elapsed = 0
+        end
+    end)
+    local value = readPing()
+    pingLabel.Text = value and ("PING: " .. value) or "PING: N/A"
+end
+
+makeToggle(pages["ANOTHER SCRIPTS"], "PING DISPLAY", function(v)
+    setPingDisplay(v)
+end)
+
+-- FULLBRIGHT (bright lighting; restores original values when turned off)
+local Lighting = game:GetService("Lighting")
+local fullBrightEnabled = false
+local fullBrightOriginals = nil
+
+local function setFullBright(enabled)
+    if enabled == fullBrightEnabled then return end
+    fullBrightEnabled = enabled
+
+    if enabled then
+        fullBrightOriginals = {
+            Ambient = Lighting.Ambient,
+            OutdoorAmbient = Lighting.OutdoorAmbient,
+            Brightness = Lighting.Brightness,
+            ClockTime = Lighting.ClockTime,
+            GlobalShadows = Lighting.GlobalShadows,
+            ExposureCompensation = Lighting.ExposureCompensation,
+            ColorShift_Top = Lighting.ColorShift_Top,
+            ColorShift_Bottom = Lighting.ColorShift_Bottom
+        }
+
+        Lighting.Ambient = Color3.new(1, 1, 1)
+        Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
+        Lighting.Brightness = 3
+        Lighting.ClockTime = 14
+        Lighting.GlobalShadows = false
+        Lighting.ExposureCompensation = 0.5
+        Lighting.ColorShift_Top = Color3.new(1, 1, 1)
+        Lighting.ColorShift_Bottom = Color3.new(1, 1, 1)
+    elseif fullBrightOriginals then
+        for property, value in pairs(fullBrightOriginals) do
+            Lighting[property] = value
+        end
+        fullBrightOriginals = nil
+    end
+end
+
+makeToggle(pages.Tools, "FULLBRIGHT", setFullBright)
+
+-- FPS BOOST (reduces local visual effects and restores original settings when disabled)
+local fpsBoostEnabled = false
+local fpsBoostSaved = {}
+local fpsBoostConnection = nil
+local fpsBoostTerrainDecoration = nil
+
+local function applyFPSBoostTo(instance)
+    if not instance or not instance.Parent then return end
+    local property = nil
+    if instance:IsA("BasePart") then
+        property = "CastShadow"
+    elseif instance:IsA("ParticleEmitter") or instance:IsA("Trail") or instance:IsA("Beam")
+        or instance:IsA("Fire") or instance:IsA("Smoke") or instance:IsA("Sparkles")
+        or instance:IsA("PointLight") or instance:IsA("SpotLight") or instance:IsA("SurfaceLight")
+        or instance:IsA("PostEffect") then
+        property = "Enabled"
+    end
+
+    if property then
+        local ok, current = pcall(function() return instance[property] end)
+        if ok then
+            if fpsBoostSaved[instance] == nil then
+                fpsBoostSaved[instance] = {property = property, value = current}
+            end
+            pcall(function() instance[property] = false end)
+        end
+    end
+end
+
+local function setFPSBoost(enabled)
+    if enabled == fpsBoostEnabled then return end
+    fpsBoostEnabled = enabled
+
+    if enabled then
+        fpsBoostSaved = {}
+        local terrain = workspace:FindFirstChildOfClass("Terrain")
+        if terrain then
+            fpsBoostTerrainDecoration = terrain.Decoration
+            pcall(function() terrain.Decoration = false end)
+        end
+        for _, instance in ipairs(game:GetDescendants()) do
+            applyFPSBoostTo(instance)
+        end
+        fpsBoostConnection = game.DescendantAdded:Connect(function(instance)
+            if fpsBoostEnabled then applyFPSBoostTo(instance) end
+        end)
+    else
+        if fpsBoostConnection then
+            fpsBoostConnection:Disconnect()
+            fpsBoostConnection = nil
+        end
+        for instance, saved in pairs(fpsBoostSaved) do
+            if instance and instance.Parent then
+                pcall(function() instance[saved.property] = saved.value end)
+            end
+        end
+        fpsBoostSaved = {}
+        local terrain = workspace:FindFirstChildOfClass("Terrain")
+        if terrain and fpsBoostTerrainDecoration ~= nil then
+            pcall(function() terrain.Decoration = fpsBoostTerrainDecoration end)
+        end
+        fpsBoostTerrainDecoration = nil
+    end
+end
+
+makeToggle(pages.Tools, "FPS BOOST", setFPSBoost)
+
+-- REMOVE FOG (keeps Lighting and Atmosphere fog-free)
+local fogRemoved = false
+local originalFogStart = Lighting.FogStart
+local originalFogEnd = Lighting.FogEnd
+local atmosphereOriginals = {}
+local fogEnforceConnection
+local atmosphereAddedConnection
+
+local function clearAtmosphere(effect)
+    if not effect:IsA("Atmosphere") then return end
+
+    if not atmosphereOriginals[effect] then
+        atmosphereOriginals[effect] = {
+            Density = effect.Density,
+            Haze = effect.Haze,
+            Glare = effect.Glare
+        }
+    end
+
+    effect.Density = 0
+    effect.Haze = 0
+    effect.Glare = 0
+end
+
+local function setFogRemoved(enabled)
+    if enabled == fogRemoved then return end
+    fogRemoved = enabled
+
+    if enabled then
+        originalFogStart = Lighting.FogStart
+        originalFogEnd = Lighting.FogEnd
+        atmosphereOriginals = {}
+
+        Lighting.FogStart = 0
+        Lighting.FogEnd = 1000000
+
+        for _, effect in ipairs(Lighting:GetDescendants()) do
+            if effect:IsA("Atmosphere") then
+                clearAtmosphere(effect)
+            end
+        end
+
+        if atmosphereAddedConnection then
+            atmosphereAddedConnection:Disconnect()
+        end
+        atmosphereAddedConnection = Lighting.DescendantAdded:Connect(function(effect)
+            if fogRemoved and effect:IsA("Atmosphere") then
+                task.defer(function()
+                    if fogRemoved and effect.Parent then
+                        clearAtmosphere(effect)
+                    end
+                end)
+            end
+        end)
+
+        if fogEnforceConnection then
+            fogEnforceConnection:Disconnect()
+        end
+        fogEnforceConnection = RunService.Heartbeat:Connect(function()
+            if not fogRemoved then return end
+            Lighting.FogStart = 0
+            Lighting.FogEnd = 1000000
+            for _, effect in ipairs(Lighting:GetDescendants()) do
+                if effect:IsA("Atmosphere") then
+                    clearAtmosphere(effect)
+                end
+            end
+        end)
+    else
+        if fogEnforceConnection then
+            fogEnforceConnection:Disconnect()
+            fogEnforceConnection = nil
+        end
+        if atmosphereAddedConnection then
+            atmosphereAddedConnection:Disconnect()
+            atmosphereAddedConnection = nil
+        end
+
+        Lighting.FogStart = originalFogStart
+        Lighting.FogEnd = originalFogEnd
+
+        for effect, values in pairs(atmosphereOriginals) do
+            if effect and effect.Parent then
+                effect.Density = values.Density
+                effect.Haze = values.Haze
+                effect.Glare = values.Glare
+            end
+        end
+        atmosphereOriginals = {}
+    end
+end
+
+makeToggle(pages.Settings, "REMOVE FOG", function(v)
+    setFogRemoved(v)
+end)
+
+-- CONFIG SAVE/LOAD: keeps the preset in the current client environment.
+local CONFIG_KEY = "__ARNURS_HUB_SAVED_CONFIG"
+makeButton(pages.Settings, "SAVE CONFIG", function(button)
+    local snapshot = {}
+    for _, control in ipairs(configControls) do
+        snapshot[control.key] = control.get()
+    end
+    _G[CONFIG_KEY] = snapshot
+    button.Text = "CONFIG SAVED!"
+    task.delay(2, function()
+        if button and button.Parent then button.Text = "SAVE CONFIG" end
+    end)
+end)
+
+makeButton(pages.Settings, "LOAD CONFIG", function(button)
+    local snapshot = _G[CONFIG_KEY]
+    if type(snapshot) ~= "table" then
+        button.Text = "NO SAVED CONFIG"
+        task.delay(2, function()
+            if button and button.Parent then button.Text = "LOAD CONFIG" end
+        end)
+        return
+    end
+    for _, control in ipairs(configControls) do
+        local savedValue = snapshot[control.key]
+        if savedValue ~= nil then
+            control.set(savedValue)
+        end
+    end
+    button.Text = "CONFIG LOADED!"
+    task.delay(2, function()
+        if button and button.Parent then button.Text = "LOAD CONFIG" end
+    end)
+end)
+
+makeButton(pages.Settings, "RESET CHARACTER", function()
+    if not character or not humanoid or humanoid.Health <= 0 then
+        updateCharacter()
+    end
+
+    if humanoid and humanoid.Health > 0 then
+        humanoid.Health = 0
+    end
+end)
+
+
+makeToggle(pages["ANOTHER SCRIPTS"], "C00LKIDD ORIGINAL", function(v)
+    setC00lkidd(v)
+end)
+
+-- VISUAL PUNCH ANIMATION (NO DAMAGE)
+local punchBusy = false
+local function playPunchAnimation(button)
+    if punchBusy then return end
+    if not character or not character.Parent or not humanoid or humanoid.Health <= 0 then
+        if not updateCharacter() then
+            if button then button.Text = "CHARACTER DID NOT LOAD" end
+            return
+        end
+    end
+
+    -- Searches for the joint anywhere in the rig: R6, R15, and rigs with different hierarchies.
+    local shoulder = nil
+    for _, joint in ipairs(character:GetDescendants()) do
+        if joint:IsA("Motor6D") then
+            local jointName = string.lower((joint.Name:gsub("%s+", "")))
+            local partName = joint.Part1 and string.lower((joint.Part1.Name:gsub("%s+", ""))) or ""
+            if jointName == "rightshoulder"
+                or partName == "rightarm"
+                or partName == "rightupperarm" then
+                shoulder = joint
+                break
+            end
+        end
+    end
+
+    if not shoulder then
+        if button then
+            button.Text = "RIG HAS NO RIGHT SHOULDER JOINT"
+            task.delay(2, function()
+                if button and button.Parent then button.Text = "PUNCH ANIMATION" end
+            end)
+        end
+        warn("[ARNUR'S HUB] Could not find a right-arm Motor6D. Check whether the character uses a standard R6 or R15 rig.")
+        return
+    end
+
+    punchBusy = true
+    local original = shoulder.Transform
+    local windup = original * CFrame.Angles(math.rad(-28), 0, math.rad(18))
+    local strike = original * CFrame.Angles(math.rad(-92), 0, math.rad(-8))
+    local t1 = TweenService:Create(shoulder, TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Transform = windup})
+    local t2 = TweenService:Create(shoulder, TweenInfo.new(0.09, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Transform = strike})
+    local t3 = TweenService:Create(shoulder, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Transform = original})
+
+    t1:Play()
+    t1.Completed:Wait()
+    if shoulder.Parent then
+        t2:Play()
+        t2.Completed:Wait()
+    end
+    if shoulder.Parent then
+        t3:Play()
+        t3.Completed:Wait()
+    end
+    punchBusy = false
+end
+
+makeButton(pages["ANOTHER SCRIPTS"], "PUNCH ANIMATION", function(button)
+    task.spawn(playPunchAnimation, button)
+end)
+
+-- DASH MINI HUB
+local dashBusy = false
+local dashSpeed = 85
+
+local dashPanel = Instance.new("Frame")
+dashPanel.Name = "DashMiniHub"
+dashPanel.Size = UDim2.fromOffset(280, 175)
+dashPanel.Position = UDim2.new(0.5, -140, 0.5, -88)
+dashPanel.BackgroundColor3 = BLACK
+dashPanel.BorderSizePixel = 0
+dashPanel.Visible = false
+dashPanel.ZIndex = 50
+dashPanel.Parent = gui
+Instance.new("UICorner", dashPanel).CornerRadius = UDim.new(0, 10)
+
+local dashPanelStroke = Instance.new("UIStroke")
+dashPanelStroke.Color = Color3.fromRGB(75, 75, 75)
+dashPanelStroke.Thickness = 1.5
+dashPanelStroke.Parent = dashPanel
+
+local dashPanelTitle = Instance.new("TextLabel")
+dashPanelTitle.Size = UDim2.new(1, -48, 0, 42)
+dashPanelTitle.Position = UDim2.fromOffset(14, 0)
+dashPanelTitle.BackgroundTransparency = 1
+dashPanelTitle.Text = "DASH HUB"
+dashPanelTitle.TextColor3 = WHITE
+dashPanelTitle.Font = Enum.Font.GothamBlack
+dashPanelTitle.TextSize = 17
+dashPanelTitle.TextXAlignment = Enum.TextXAlignment.Left
+dashPanelTitle.ZIndex = 51
+dashPanelTitle.Active = true
+dashPanelTitle.Parent = dashPanel
+
+-- Allow the mini hub to be dragged with mouse or touch.
+local dashDragging = false
+local dashDragInput
+local dashDragStart
+local dashStartPosition
+
+dashPanelTitle.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1
+        or input.UserInputType == Enum.UserInputType.Touch then
+        dashDragging = true
+        dashDragStart = input.Position
+        dashStartPosition = dashPanel.Position
+        dashDragInput = input
+
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then
+                dashDragging = false
+            end
+        end)
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if not dashDragging then return end
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then
+        local delta = input.Position - dashDragStart
+        dashPanel.Position = UDim2.new(
+            dashStartPosition.X.Scale,
+            dashStartPosition.X.Offset + delta.X,
+            dashStartPosition.Y.Scale,
+            dashStartPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+local dashHubButton
+local dashPanelClose = Instance.new("TextButton")
+dashPanelClose.Size = UDim2.fromOffset(30, 30)
+dashPanelClose.Position = UDim2.new(1, -38, 0, 6)
+dashPanelClose.BackgroundColor3 = DARK
+dashPanelClose.Text = "X"
+dashPanelClose.TextColor3 = WHITE
+dashPanelClose.Font = Enum.Font.GothamBold
+dashPanelClose.TextSize = 15
+dashPanelClose.ZIndex = 51
+dashPanelClose.Parent = dashPanel
+Instance.new("UICorner", dashPanelClose).CornerRadius = UDim.new(0, 6)
+dashPanelClose.MouseButton1Click:Connect(function()
+    dashPanel.Visible = false
+    if dashHubButton and dashHubButton.Parent then dashHubButton.Text = "DASH" end
+end)
+
+local dashAction = Instance.new("TextButton")
+dashAction.Size = UDim2.new(1, -28, 0, 48)
+dashAction.Position = UDim2.fromOffset(14, 62)
+dashAction.BackgroundColor3 = Color3.fromRGB(145, 25, 25)
+dashAction.Text = "DASH FORWARD"
+dashAction.TextColor3 = WHITE
+dashAction.Font = Enum.Font.GothamBold
+dashAction.TextSize = 15
+dashAction.ZIndex = 51
+dashAction.Parent = dashPanel
+Instance.new("UICorner", dashAction).CornerRadius = UDim.new(0, 8)
+
+local function performDash()
+    if dashBusy then return end
+    if not character or not character.Parent or not humanoid or humanoid.Health <= 0 or not root or not root.Parent then
+        if not updateCharacter() then
+            dashAction.Text = "CHARACTER NOT READY"
+            task.delay(1.5, function()
+                if dashAction and dashAction.Parent then dashAction.Text = "DASH FORWARD" end
+            end)
+            return
+        end
+    end
+
+    dashBusy = true
+    dashAction.Text = "DASHING..."
+
+    local dashRoot = root
+
+    -- Short speed streaks trail behind the character during each dash.
+    local dashStreakFolder = Instance.new("Folder")
+    dashStreakFolder.Name = "ArnurDashStreaks"
+    dashStreakFolder.Parent = dashRoot
+
+    local streakColor = Color3.fromRGB(255, 65, 65)
+    for index = 1, 3 do
+        local xOffset = (index - 2) * 0.42
+        local streakStart = Instance.new("Attachment")
+        streakStart.Name = "DashStreakStart" .. index
+        streakStart.Position = Vector3.new(xOffset, 0.07, 1.15)
+        streakStart.Parent = dashRoot
+
+        local streakEnd = Instance.new("Attachment")
+        streakEnd.Name = "DashStreakEnd" .. index
+        streakEnd.Position = Vector3.new(xOffset, -0.07, 1.15)
+        streakEnd.Parent = dashRoot
+
+        local streak = Instance.new("Trail")
+        streak.Name = "DashSpeedStreak" .. index
+        streak.Attachment0 = streakStart
+        streak.Attachment1 = streakEnd
+        streak.Color = ColorSequence.new(streakColor, Color3.fromRGB(255, 210, 210))
+        streak.Transparency = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 0.08),
+            NumberSequenceKeypoint.new(1, 1)
+        })
+        streak.WidthScale = NumberSequence.new({
+            NumberSequenceKeypoint.new(0, 1),
+            NumberSequenceKeypoint.new(1, 0)
+        })
+        streak.Lifetime = 0.22
+        streak.MinLength = 0.03
+        streak.FaceCamera = true
+        streak.Parent = dashStreakFolder
+    end
+
+    local dashAttachment = Instance.new("Attachment")
+    dashAttachment.Name = "ArnurDashAttachment"
+    dashAttachment.Parent = dashRoot
+
+    local dashVelocity = Instance.new("LinearVelocity")
+    dashVelocity.Name = "ArnurDashVelocity"
+    dashVelocity.Attachment0 = dashAttachment
+    dashVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
+    dashVelocity.MaxForce = math.max(10000, dashRoot.AssemblyMass * 10000)
+    dashVelocity.VectorVelocity = dashRoot.CFrame.LookVector * dashSpeed
+        + Vector3.new(0, dashRoot.AssemblyLinearVelocity.Y, 0)
+    dashVelocity.Parent = dashRoot
+
+    task.delay(0.30, function()
+        if dashVelocity and dashVelocity.Parent then dashVelocity:Destroy() end
+        if dashAttachment and dashAttachment.Parent then dashAttachment:Destroy() end
+        task.delay(0.28, function()
+            if dashStreakFolder and dashStreakFolder.Parent then
+                dashStreakFolder:Destroy()
+            end
+        end)
+        dashBusy = false
+        if dashAction and dashAction.Parent then dashAction.Text = "DASH FORWARD" end
+    end)
+end
+
+dashAction.MouseButton1Click:Connect(performDash)
+
+-- Q activates the dash while the mini hub is open.
+UIS.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed or UIS:GetFocusedTextBox() then return end
+    if input.KeyCode == Enum.KeyCode.Q and dashPanel.Visible then
+        performDash()
+    end
+end)
+
+dashHubButton = makeButton(pages["ANOTHER SCRIPTS"], "DASH", function(button)
+    dashPanel.Visible = not dashPanel.Visible
+    button.Text = dashPanel.Visible and "DASH - OPEN" or "DASH"
+end)
+
+-- C00LGUI RED WARNING SCREEN (15 SECONDS, MODERATE VOLUME)
+local c00lGuiBusy = false
+local function playC00lGuiJumpscare(button)
+    if c00lGuiBusy then return end
+    c00lGuiBusy = true
+
+    local overlay = Instance.new("Frame")
+    overlay.Name = "C00LGUIJumpscare"
+    overlay.Size = UDim2.fromScale(1, 1)
+    overlay.Position = UDim2.fromScale(0, 0)
+    overlay.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+    overlay.BackgroundTransparency = 0
+    overlay.BorderSizePixel = 0
+    overlay.ZIndex = 900
+    overlay.Parent = gui
+
+    local warning = Instance.new("TextLabel")
+    warning.Name = "HackedMessage"
+    warning.BackgroundTransparency = 1
+    warning.AnchorPoint = Vector2.new(0.5, 0.5)
+    warning.Position = UDim2.fromScale(0.5, 0.5)
+    warning.Size = UDim2.fromScale(0.9, 0.42)
+    warning.Font = Enum.Font.GothamBlack
+    warning.Text = "YOU HAVE BEEN\nHACKED BY ARNUR"
+    warning.TextColor3 = Color3.fromRGB(255, 255, 255)
+    warning.TextScaled = true
+    warning.TextWrapped = true
+    warning.ZIndex = 901
+    warning.Parent = overlay
+
+    local warningStroke = Instance.new("UIStroke")
+    warningStroke.Color = Color3.fromRGB(35, 0, 0)
+    warningStroke.Thickness = 3
+    warningStroke.Parent = warning
+
+    local scream = Instance.new("Sound")
+    scream.Name = "C00LGUIScream"
+    scream.SoundId = "rbxassetid://138186576"
+    scream.Volume = 0.70
+    scream.Parent = overlay
+    scream:Play()
+
+    local laugh = Instance.new("Sound")
+    laugh.Name = "C00LGUIEvilLaugh"
+    laugh.SoundId = "rbxassetid://112900106445164"
+    laugh.Volume = 0.85
+    laugh.Parent = overlay
+    laugh:Play()
+
+    task.delay(15, function()
+        if scream then
+            scream:Stop()
+        end
+        if laugh then
+            laugh:Stop()
+        end
+        if overlay and overlay.Parent then
+            overlay:Destroy()
+        end
+        c00lGuiBusy = false
+        if button and button.Parent then button.Text = "C00LGUI" end
+    end)
+end
+
+makeButton(pages["ANOTHER SCRIPTS"], "C00LGUI", function(button)
+    if c00lGuiBusy then return end
+    button.Text = "C00LGUI - PLAYING"
+    task.spawn(playC00lGuiJumpscare, button)
+end)
+
+makeButton(pages["ANOTHER SCRIPTS"], "C00LGUI V3RX", function(button)
+    button.Text = "C00LGUI V3RX - LINK EXTERNO"
+    warn("[ARNUR'S HUB] C00LGUI V3RX button restored. Automatic remote code execution is not enabled in this hub.")
+    task.delay(2, function()
+        if button and button.Parent then button.Text = "C00LGUI V3RX" end
+    end)
+end)
+
+makeButton(pages.Main, "RETURN TO SPAWN", function(button)
+    -- First checks the spawn assigned to the player, then any valid SpawnLocation.
+    local spawnPoint = player.RespawnLocation
+
+    if not spawnPoint or not spawnPoint:IsA("SpawnLocation") or not spawnPoint:IsDescendantOf(workspace) then
+        spawnPoint = nil
+        local fallbackSpawn = nil
+
+        for _, item in ipairs(workspace:GetDescendants()) do
+            if item:IsA("SpawnLocation") and item.Enabled then
+                fallbackSpawn = fallbackSpawn or item
+                if player.Team and item.TeamColor == player.Team.TeamColor then
+                    spawnPoint = item
+                    break
+                end
+            end
+        end
+
+        spawnPoint = spawnPoint or fallbackSpawn
+    end
+
+    if not spawnPoint then
+        button.Text = "SPAWN NOT FOUND"
+        task.delay(2, function()
+            if button and button.Parent then button.Text = "RETURN TO SPAWN" end
+        end)
+        warn("[ARNUR'S HUB] No SpawnLocation was found in this map.")
+        return
+    end
+
+    if not character or not root or not root.Parent then
+        if not updateCharacter() then
+            button.Text = "CHARACTER DID NOT LOAD"
+            return
+        end
+    end
+
+    root.AssemblyLinearVelocity = Vector3.zero
+    root.AssemblyAngularVelocity = Vector3.zero
+    root.CFrame = spawnPoint.CFrame + Vector3.new(0, 4, 0)
+    button.Text = "TELEPORTED TO SPAWN!"
+    task.delay(2, function()
+        if button and button.Parent then button.Text = "RETURN TO SPAWN" end
+    end)
+end)
+
+makeButton(pages.Main, "ARNUR'S HUB", function() end)
+makeButton(pages.Main, "MADE BY ARNUR", function() end)
+makeButton(pages.Settings, "STOP EFFECTS", function()
+    trailEnabled = false
+    removeCharacterTrail()
+    blueAuraEnabled = false
+    removeBlueAura()
+    bodyGlowEnabled = false
+    removeBodyGlow()
+    stopFreecam()
+    stopFly()
+    stopSpin()
+    stopWallWalk()
+    setInfiniteJump(false)
+    setNoclip(false)
+end)
+
+-- DRAG WINDOW
+local dragging = false
+local dragStart, startPosition
+
+header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = true
+        dragStart = input.Position
+        startPosition = frame.Position
+    end
+end)
+
+UIS.InputChanged:Connect(function(input)
+    if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(
+            startPosition.X.Scale,
+            startPosition.X.Offset + delta.X,
+            startPosition.Y.Scale,
+            startPosition.Y.Offset + delta.Y
+        )
+    end
+end)
+
+UIS.InputEnded:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 then
+        dragging = false
+    end
+end)
+
+-- MINIMIZE TO BLACK BUBBLE
+local minimized = false
+
+local bubble = Instance.new("TextButton")
+bubble.Name = "ArnurBubble"
+bubble.Size = UDim2.fromOffset(58, 58)
+bubble.Position = UDim2.new(1, -78, 1, -90)
+bubble.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+bubble.Text = "A"
+bubble.TextColor3 = WHITE
+bubble.TextSize = 25
+bubble.Font = Enum.Font.GothamBlack
+bubble.Visible = false
+bubble.Parent = gui
+Instance.new("UICorner", bubble).CornerRadius = UDim.new(1, 0)
+
+local bubbleStroke = Instance.new("UIStroke")
+bubbleStroke.Color = Color3.fromRGB(65, 65, 65)
+bubbleStroke.Thickness = 2
+bubbleStroke.Parent = bubble
+
+minimize.MouseButton1Click:Connect(function()
+    minimized = true
+    frame.Visible = false
+    bubble.Visible = true
+end)
+
+bubble.MouseButton1Click:Connect(function()
+    minimized = false
+    bubble.Visible = false
+    frame.Visible = true
+end)
+
+-- CLOSE COMPLETELY
+close.MouseButton1Click:Connect(function()
+    trailEnabled = false
+    removeCharacterTrail()
+    blueAuraEnabled = false
+    removeBlueAura()
+    bodyGlowEnabled = false
+    removeBodyGlow()
+    setFPSDisplay(false)
+    setFPSBoost(false)
+    setPingDisplay(false)
+    if fogRemoved then
+        setFogRemoved(false)
+    end
+    stopFly()
+    stopSpin()
+    stopWallWalk()
+    setNoclip(false)
+    if invisible then
+        setInvisible(false)
+    end
+    if c00lkiddEnabled then
+        setC00lkidd(false)
+    end
+    gui:Destroy()
+end)
+
+-- RESPAWN
+player.CharacterAdded:Connect(function()
+    if freecamEnabled then stopFreecam() end
+    stopFly()
+    stopSpin()
+    stopWallWalk()
+    if invisibleDescendantConnection then
+        invisibleDescendantConnection:Disconnect()
+        invisibleDescendantConnection = nil
+    end
+    task.wait(0.5)
+    updateCharacter()
+    if trailEnabled then pcall(createCharacterTrail) end
+    if blueAuraEnabled then pcall(createBlueAura) end
+    if bodyGlowEnabled then pcall(createBodyGlow) end
+    table.clear(originalCollisions)
+    if invisible then
+        setInvisible(true)
+    end
+    if c00lkiddEnabled then
+        setC00lkidd(true)
+    end
+end)
+
+
+-- INTERNAL EXECUTOR
+-- Runs only commands built into this hub.
+local executorPage = pages["EXECUTOR"]
+
+local executorInfo = Instance.new("TextLabel")
+executorInfo.Size = UDim2.new(1, -8, 0, 48)
+executorInfo.BackgroundTransparency = 1
+executorInfo.Text = "HUB COMMANDS\nType help to see available commands."
+executorInfo.TextColor3 = GRAY
+executorInfo.Font = Enum.Font.Gotham
+executorInfo.TextSize = 13
+executorInfo.TextWrapped = true
+executorInfo.TextXAlignment = Enum.TextXAlignment.Left
+executorInfo.Parent = executorPage
+
+local executorInput = Instance.new("TextBox")
+executorInput.Name = "ExecutorInput"
+executorInput.Size = UDim2.new(1, -8, 0, 190)
+executorInput.BackgroundColor3 = PANEL
+executorInput.TextColor3 = WHITE
+executorInput.PlaceholderColor3 = GRAY
+executorInput.PlaceholderText = "-- Paste your Lua code here\nprint('Hello, ARNUR!')"
+executorInput.Text = ""
+executorInput.ClearTextOnFocus = false
+executorInput.MultiLine = true
+executorInput.TextWrapped = false
+executorInput.TextXAlignment = Enum.TextXAlignment.Left
+executorInput.TextYAlignment = Enum.TextYAlignment.Top
+executorInput.Font = Enum.Font.Code
+executorInput.TextSize = 14
+executorInput.Parent = executorPage
+Instance.new("UICorner", executorInput).CornerRadius = UDim.new(0, 8)
+local executorInputPadding = Instance.new("UIPadding")
+executorInputPadding.PaddingTop = UDim.new(0, 9)
+executorInputPadding.PaddingLeft = UDim.new(0, 9)
+executorInputPadding.PaddingRight = UDim.new(0, 9)
+executorInputPadding.Parent = executorInput
+
+local executorOutput = Instance.new("TextLabel")
+executorOutput.Size = UDim2.new(1, -8, 0, 58)
+executorOutput.BackgroundColor3 = PANEL
+executorOutput.Text = "STATUS: waiting for execution."
+executorOutput.TextColor3 = GRAY
+executorOutput.Font = Enum.Font.Gotham
+executorOutput.TextSize = 13
+executorOutput.TextWrapped = true
+executorOutput.TextXAlignment = Enum.TextXAlignment.Left
+executorOutput.Parent = executorPage
+Instance.new("UICorner", executorOutput).CornerRadius = UDim.new(0, 8)
+local executorOutputPadding = Instance.new("UIPadding")
+executorOutputPadding.PaddingLeft = UDim.new(0, 9)
+executorOutputPadding.PaddingRight = UDim.new(0, 9)
+executorOutputPadding.Parent = executorOutput
+
+local function runHubCommand(rawCommand)
+    local command = string.lower((rawCommand or ""):match("^%s*(.-)%s*$"))
+    local parts = {}
+    for word in command:gmatch("%S+") do
+        table.insert(parts, word)
+    end
+    local action = parts[1]
+    local state = parts[2]
+    local on = state == "on" or false
+    local off = state == "off" or false
+
+    if command == "help" then
+        return true, "Commands: fly on/off, noclip on/off, wallwalk on/off, fog on/off, fps on/off, ping on/off, spin on/off, reset, spawn."
+    elseif action == "fly" and (on or off) then
+        if on then startFly() else stopFly() end
+        return true, "Fly " .. (on and "enabled." or "disabled.")
+    elseif action == "noclip" and (on or off) then
+        setNoclip(on)
+        return true, "Noclip " .. (on and "enabled." or "disabled.")
+    elseif (action == "wallwalk" or action == "wall") and (on or off) then
+        if on then startWallWalk() else stopWallWalk() end
+        return true, "Wall Walk " .. (on and "enabled." or "disabled.")
+    elseif action == "fog" and (on or off) then
+        setFogRemoved(on)
+        return true, "Remove Fog " .. (on and "enabled." or "disabled.")
+    elseif action == "fps" and (on or off) then
+        setFPSDisplay(on)
+        return true, "FPS Display " .. (on and "enabled." or "disabled.")
+    elseif action == "ping" and (on or off) then
+        setPingDisplay(on)
+        return true, "Ping Display " .. (on and "enabled." or "disabled.")
+    elseif action == "spin" and (on or off) then
+        if on then startSpin() else stopSpin() end
+        return true, "Spin " .. (on and "enabled." or "disabled.")
+    elseif action == "reset" then
+        if humanoid and humanoid.Health > 0 then humanoid.Health = 0 end
+        return true, "Character reset."
+    elseif action == "spawn" then
+        local spawnPoint = player.RespawnLocation
+        if not spawnPoint or not spawnPoint:IsA("SpawnLocation") or not spawnPoint:IsDescendantOf(workspace) then
+            spawnPoint = workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+        end
+        if not spawnPoint then return false, "No SpawnLocation found in this map." end
+        if not root or not root.Parent then
+            if not updateCharacter() then return false, "Character did not load." end
+        end
+        root.AssemblyLinearVelocity = Vector3.zero
+        root.AssemblyAngularVelocity = Vector3.zero
+        root.CFrame = spawnPoint.CFrame + Vector3.new(0, 4, 0)
+        return true, "Teleported to SpawnLocation."
+    end
+    return nil, ""
+end
+
+local function executeEditor()
+    local source = executorInput.Text
+    if not source or source:match("^%s*$") then
+        executorOutput.Text = "ERROR: enter an ARNUR'S HUB command. Type help to see the list."
+        executorOutput.TextColor3 = Color3.fromRGB(240, 150, 150)
+        return
+    end
+
+    -- This panel runs only commands built into this hub.
+    -- Arbitrary/remote Lua execution was removed to prevent an incompatible
+    -- script from closing the experience or compromising the session.
+    if source:find("\n") then
+        executorOutput.Text = "ERROR: enter one command at a time."
+        executorOutput.TextColor3 = Color3.fromRGB(240, 150, 150)
+        return
+    end
+
+    local commandOK, message = runHubCommand(source)
+    if commandOK == nil then
+        executorOutput.Text = "UNKNOWN COMMAND. Type help to see the commands."
+        executorOutput.TextColor3 = Color3.fromRGB(240, 150, 150)
+        return
+    end
+
+    executorOutput.Text = (commandOK and "SUCCESS: " or "ERROR: ") .. tostring(message)
+    executorOutput.TextColor3 = commandOK and Color3.fromRGB(150, 220, 150) or Color3.fromRGB(240, 150, 150)
+end
+
+makeButton(executorPage, "RUN", function()
+    executeEditor()
+end)
+
+makeButton(executorPage, "CLEAR", function()
+    executorInput.Text = ""
+    executorOutput.Text = "STATUS: waiting for execution."
+    executorOutput.TextColor3 = GRAY
+end)
+
+selectPage("Main")
+
+-- UI THEME: isolated scope to avoid adding locals to the main startup function.
+assert(pcall(function()
+    local themes = {
+        {name = "DARK", accent = Color3.fromRGB(95, 95, 95), panel = Color3.fromRGB(22, 22, 22), surface = Color3.fromRGB(30, 30, 30)},
+        {name = "CRIMSON", accent = Color3.fromRGB(220, 45, 65), panel = Color3.fromRGB(35, 16, 20), surface = Color3.fromRGB(62, 24, 31)},
+        {name = "OCEAN", accent = Color3.fromRGB(35, 145, 235), panel = Color3.fromRGB(13, 25, 39), surface = Color3.fromRGB(22, 45, 68)},
+        {name = "PURPLE", accent = Color3.fromRGB(155, 85, 235), panel = Color3.fromRGB(27, 18, 40), surface = Color3.fromRGB(48, 30, 68)},
+        {name = "EMERALD", accent = Color3.fromRGB(35, 185, 125), panel = Color3.fromRGB(13, 31, 26), surface = Color3.fromRGB(23, 54, 43)},
+        {name = "GOLD", accent = Color3.fromRGB(235, 175, 45), panel = Color3.fromRGB(35, 29, 15), surface = Color3.fromRGB(61, 48, 23)}
+    }
+    local activeIndex = 1
+    local themeButton
+
+    local function applyTheme()
+        local theme = themes[activeIndex]
+        gui:SetAttribute("ArnurThemeAccent", theme.accent)
+        gui:SetAttribute("ArnurThemePanel", theme.panel)
+        frame.BackgroundColor3 = theme.panel
+        header.BackgroundColor3 = theme.panel
+        sidebar.BackgroundColor3 = theme.panel
+        stroke.Color = theme.accent
+
+        for _, object in ipairs(gui:GetDescendants()) do
+            if object:IsA("TextButton") then
+                object.BackgroundColor3 = theme.surface
+            elseif object:IsA("UIStroke") then
+                object.Color = theme.accent
+            end
+        end
+
+        for pageName, navButton in pairs(navButtons) do
+            navButton.BackgroundColor3 = pages[pageName].Visible and theme.accent or theme.panel
+        end
+        if themeButton then
+            themeButton.Text = "UI THEME: " .. theme.name
+        end
+    end
+
+    themeButton = makeButton(pages.Settings, "UI THEME: " .. themes[activeIndex].name, function()
+        activeIndex = (activeIndex % #themes) + 1
+        applyTheme()
+    end)
+    applyTheme()
+end))
+
+end
+
+local __ok, __err = xpcall(__ARNURS_HUB_START, function(err)
+    return debug.traceback(tostring(err), 2)
+end)
+
+if not __ok then
+    warn("[ARNUR'S HUB] STARTUP ERROR:\n" .. tostring(__err))
+    local __player = game:GetService("Players").LocalPlayer
+    local __guiParent = __player and __player:FindFirstChildOfClass("PlayerGui")
+    if __guiParent then
+        local __oldGui = __guiParent:FindFirstChild("ArnursHub")
+        if __oldGui then __oldGui:Destroy() end
+        local __errorGui = Instance.new("ScreenGui")
+        __errorGui.Name = "ArnursHubError"
+        __errorGui.ResetOnSpawn = false
+        __errorGui.Parent = __guiParent
+        local __label = Instance.new("TextLabel")
+        __label.Size = UDim2.new(0.8, 0, 0, 100)
+        __label.Position = UDim2.new(0.1, 0, 0.05, 0)
+        __label.BackgroundColor3 = Color3.fromRGB(35, 15, 15)
+        __label.TextColor3 = Color3.new(1, 1, 1)
+        __label.TextWrapped = true
+        __label.TextScaled = true
+        __label.Font = Enum.Font.GothamBold
+        __label.Text = "ARNUR'S HUB ERROR: " .. tostring(__err):sub(1, 700)
+        __label.Parent = __errorGui
+        Instance.new("UICorner", __label).CornerRadius = UDim.new(0, 10)
+    end
+end
